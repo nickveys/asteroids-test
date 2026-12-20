@@ -1,0 +1,41 @@
+import type { AsteroidSize } from './constants.js';
+import type { Vec } from './vec.js';
+
+export interface Entity {
+  id: number;
+  position: Vec;
+  velocity: Vec;
+  radius: number;
+}
+
+export interface Asteroid extends Entity {
+  size: AsteroidSize;
+  /** Irregular outline, unit-circle-ish points (x, y in [-1, 1]) scaled by radius. */
+  outline: Vec[];
+  rotation: number;
+  angularVelocity: number;
+  googly: boolean;
+}
+
+export interface Bullet extends Entity {
+  lifeMs: number;
+  friendly: boolean;
+}
+
+export type PowerUpKind = 'shield' | 'life' | 'rapid-fire';
+
+export interface PowerUp extends Entity {
+  kind: PowerUpKind;
+  lifeMs: number;
+}
+
+export interface GameState {
+  level: number;
+  score: number;
+  lives: number;
+  shieldUntilMs: number;
+  rapidFireUntilMs: number;
+  asteroidsDestroyedThisLevel: number;
+  ufoSeenThisLevel: boolean;
+  nextUfoAtMs: number;
+}
