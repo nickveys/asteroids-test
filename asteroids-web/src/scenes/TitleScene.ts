@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FONT, STARFIELD, TITLE, WORLD } from '../game/constants.js';
-import { KonamiMatcher, RetroBuffer } from '../eastereggs.js';
+import { KonamiMatcher, RetroBuffer, normalizeGameKey } from '../eastereggs.js';
 import { bestScore } from '../highscores.js';
 
 export default class TitleScene extends Phaser.Scene {
@@ -84,7 +84,7 @@ export default class TitleScene extends Phaser.Scene {
       this.scene.start('Game', { goldenShip: this.goldenShip, retroShip: this.retroShip });
       return;
     }
-    if (this.konami.feed(key)) {
+    if (this.konami.feed(normalizeGameKey(event.key))) {
       this.goldenShip = true;
       this.showToast('GOLDEN SHIP UNLOCKED!');
     }

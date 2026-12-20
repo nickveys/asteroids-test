@@ -6,6 +6,22 @@ export const KONAMI_CODE = [
 
 export const RETRO_CODE = 'RETRO';
 
+/**
+ * Normalise a raw `KeyboardEvent.key` (e.g. 'ArrowUp', 'b') into the
+ * canonical form the matchers expect ('UP', 'B'). Without this, arrow
+ * keys and lowercase letters never match the code.
+ */
+const ARROW_KEYS: Record<string, string> = {
+  ArrowUp: 'UP',
+  ArrowDown: 'DOWN',
+  ArrowLeft: 'LEFT',
+  ArrowRight: 'RIGHT',
+};
+
+export function normalizeGameKey(rawKey: string): string {
+  return ARROW_KEYS[rawKey] ?? rawKey.toUpperCase();
+}
+
 /** Stateful matcher for the Konami code; feed it normalised key names. */
 export class KonamiMatcher {
   private progress = 0;

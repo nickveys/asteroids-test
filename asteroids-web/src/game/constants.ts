@@ -248,6 +248,15 @@ export const UFO_DRAWING = {
   LIGHT_SPACING: 14,
 } as const;
 
+export const ASTEROID_DRAWING = {
+  EDGE_MARGIN: 4, // inset from the texture edge when scaling the outline
+  LINE_WIDTH: 2,
+  GOOGLY_EYE_X_OFFSET: 12,
+  GOOGLY_EYE_Y_OFFSET: 6,
+  GOOGLY_PUPIL_OUTWARD_OFFSET: 2,
+  GOOGLY_HIGHLIGHT_OFFSET: 1,
+} as const;
+
 export const POWERUP_DRAWING = {
   LINE_WIDTH: 2,
   RING_RADIUS: 14,

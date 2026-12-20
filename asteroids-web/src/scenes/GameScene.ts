@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { sfx, toggleMuted } from '../audio.js';
-import { KonamiMatcher, RetroBuffer } from '../eastereggs.js';
+import { KonamiMatcher, RetroBuffer, normalizeGameKey } from '../eastereggs.js';
 import {
   ASTEROID,
   BULLET,
@@ -158,9 +158,8 @@ export default class GameScene extends Phaser.Scene {
         this.pauseHint.setText(toggleMuted() ? 'MUTED' : 'P pause · M mute');
       });
       keyboard.on('keydown', (event: KeyboardEvent) => {
-        const key = event.key.toLowerCase();
-        if (this.konami.feed(key)) this.ship.setTexture('ship-golden');
-        if (this.retro.feed(key)) this.ship.setTexture('ship-retro');
+        if (this.konami.feed(normalizeGameKey(event.key))) this.ship.setTexture('ship-golden');
+        if (this.retro.feed(event.key)) this.ship.setTexture('ship-retro');
       });
     }
 
@@ -200,8 +199,10 @@ export default class GameScene extends Phaser.Scene {
 
   private updateShip(time: number, delta: number): void {
     const body = this.ship.body as Phaser.Physics.Arcade.Body;
-    if (this.keys.left.isDown || this.keys.a.isDown) this.ship.angle -= SHIP.ROTATION_SPEED * delta;
-    if (this.keys.right.isDown || this.keys.d.isDown) this.ship.angle += SHIP.ROTATION_SPEED * delta;
+    // Ship angle is in degrees; ROTATION_SPEED is rad/s.
+    const turn = Phaser.Math.RadToDeg(SHIP.ROTATION_SPEED * delta);
+    if (this.keys.left.isDown || this.keys.a.isDown) this.ship.angle -= turn;
+    if (this.keys.right.isDown || this.keys.d.isDown) this.ship.angle += turn;
     const radians = Phaser.Math.DegToRad(this.ship.angle);
     if (this.keys.up.isDown || this.keys.w.isDown) {
       body.velocity.x += Math.sin(radians) * SHIP.THRUST * delta;

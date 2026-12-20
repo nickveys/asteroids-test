@@ -1,6 +1,7 @@
 import Phaser from 'phaser';
 import {
   ASTEROID,
+  ASTEROID_DRAWING,
   COLOR,
   COW_DRAWING,
   POWERUP_DRAWING,
@@ -119,27 +120,30 @@ export default class BootScene extends Phaser.Scene {
   }
 
   private drawAsteroidTexture(sizeKey: AsteroidSize, textureSize: number, seed: number, key: string): void {
-    const radius = textureSize / 2 - 4;
+    const radius = textureSize / 2 - ASTEROID_DRAWING.EDGE_MARGIN;
     const outline = makeAsteroidOutline(seed).map(
       (point) => new Phaser.Math.Vector2(point.x * radius + textureSize / 2, point.y * radius + textureSize / 2),
     );
     const g = this.add.graphics();
     g.fillStyle(COLOR.ASTEROID, 1);
     g.fillPoints(outline, true);
-    g.lineStyle(2, COLOR.ASTEROID_DARK, 1);
+    g.lineStyle(ASTEROID_DRAWING.LINE_WIDTH, COLOR.ASTEROID_DARK, 1);
     g.strokePoints(outline, true);
-    g.clear();
     if (key === 'asteroid-googly') {
-      // Googly eyes: two white circles with offset pupils, one "looking" sideways.
+      // Googly eyes: two white circles with pupils offset sideways.
+      const eyeX = ASTEROID_DRAWING.GOOGLY_EYE_X_OFFSET;
+      const eyeY = textureSize / 2 - ASTEROID_DRAWING.GOOGLY_EYE_Y_OFFSET;
+      const pupilShift = ASTEROID_DRAWING.GOOGLY_PUPIL_OUTWARD_OFFSET;
+      const highlight = ASTEROID_DRAWING.GOOGLY_HIGHLIGHT_OFFSET;
       g.fillStyle(0xffffff, 1);
-      g.fillCircle(textureSize / 2 - 12, textureSize / 2 - 6, RETRO.GOOGLY_EYE_RADIUS + 2);
-      g.fillCircle(textureSize / 2 + 12, textureSize / 2 - 6, RETRO.GOOGLY_EYE_RADIUS + 2);
+      g.fillCircle(textureSize / 2 - eyeX, eyeY, RETRO.GOOGLY_EYE_RADIUS + 2);
+      g.fillCircle(textureSize / 2 + eyeX, eyeY, RETRO.GOOGLY_EYE_RADIUS + 2);
       g.fillStyle(0x000000, 1);
-      g.fillCircle(textureSize / 2 - 10, textureSize / 2 - 6, RETRO.GOOGLY_EYE_RADIUS);
-      g.fillCircle(textureSize / 2 + 14, textureSize / 2 - 6, RETRO.GOOGLY_EYE_RADIUS);
+      g.fillCircle(textureSize / 2 - eyeX + pupilShift, eyeY, RETRO.GOOGLY_EYE_RADIUS);
+      g.fillCircle(textureSize / 2 + eyeX + pupilShift, eyeY, RETRO.GOOGLY_EYE_RADIUS);
       g.fillStyle(0xffffff, 1);
-      g.fillCircle(textureSize / 2 - 11, textureSize / 2 - 7, 1);
-      g.fillCircle(textureSize / 2 + 13, textureSize / 2 - 7, 1);
+      g.fillCircle(textureSize / 2 - eyeX + pupilShift - highlight, eyeY - highlight, highlight);
+      g.fillCircle(textureSize / 2 + eyeX + pupilShift - highlight, eyeY - highlight, highlight);
     }
     g.generateTexture(key, textureSize, textureSize);
     g.destroy();
