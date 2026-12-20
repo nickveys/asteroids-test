@@ -6,10 +6,8 @@ assets to ship.
 
 ## Run it
 
-Node is provided by the repository's `mise.toml` (Node 26.14.0). From this
-directory:
-
 ```sh
+mise install       # Install Node
 npm install
 npm run dev        # Vite dev server with hot reload
 npm run build      # typecheck + production build into dist/
