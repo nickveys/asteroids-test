@@ -143,7 +143,16 @@ export default class GameScene extends Phaser.Scene {
 
     const keyboard = this.input.keyboard;
     if (keyboard) {
-      this.keys = keyboard.addKeys('LEFT,RIGHT,UP,SPACE,A,D,W') as GameScene['keys'];
+      // Object form: the result is keyed by the property names given here.
+      this.keys = keyboard.addKeys({
+        left: Phaser.Input.Keyboard.KeyCodes.LEFT,
+        right: Phaser.Input.Keyboard.KeyCodes.RIGHT,
+        up: Phaser.Input.Keyboard.KeyCodes.UP,
+        space: Phaser.Input.Keyboard.KeyCodes.SPACE,
+        a: Phaser.Input.Keyboard.KeyCodes.A,
+        d: Phaser.Input.Keyboard.KeyCodes.D,
+        w: Phaser.Input.Keyboard.KeyCodes.W,
+      }) as unknown as GameScene['keys'];
       keyboard.on('keydown-P', () => this.togglePause());
       keyboard.on('keydown-M', () => {
         setMuted(true);
