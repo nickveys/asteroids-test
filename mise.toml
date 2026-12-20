@@ -1,5 +1,2 @@
 [tools]
-java = "microsoft-25.0.5.1"
-maven = "3.10.2"
 node = "26.14.0"
-ollama = "0.40.20"
