@@ -1,4 +1,4 @@
-# Asteroids (web)
+# Asteroids
 
 A small asteroids-style arcade game built with Phaser 4, TypeScript, and Vite.
 All artwork is generated procedurally at runtime — there are no image or audio
