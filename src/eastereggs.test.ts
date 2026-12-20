@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { KonamiMatcher, RetroBuffer, normalizeGameKey } from './eastereggs.js';
+import { KonamiMatcher, normalizeGameKey } from './eastereggs.js';
 
 describe('KonamiMatcher', () => {
   it('unlocks only on the full sequence', () => {
@@ -36,19 +36,5 @@ describe('normalizeGameKey', () => {
     const raw = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
     expect(raw.map((key) => matcher.feed(normalizeGameKey(key))).at(-1)).toBe(true);
     expect(matcher.unlocked).toBe(true);
-  });
-});
-
-describe('RetroBuffer', () => {
-  it('detects RETRO case-insensitively', () => {
-    const buffer = new RetroBuffer();
-    expect(['r', 'e', 't', 'r', 'o'].map((key) => buffer.feed(key)).at(-1)).toBe(true);
-  });
-
-  it('ignores unrelated keys and multi-character keys', () => {
-    const buffer = new RetroBuffer();
-    expect(buffer.feed('Shift')).toBe(false);
-    expect(buffer.feed('x')).toBe(false);
-    expect(buffer.active).toBe(false);
   });
 });

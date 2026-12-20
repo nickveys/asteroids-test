@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ASTEROID_DRAWING, COLOR, COW_DRAWING, FONT, RETRO, TEXTURE, UFO } from '../game/constants.js';
+import { ASTEROID_DRAWING, COLOR, COW_DRAWING, FONT, GOOGLY, TEXTURE, UFO } from '../game/constants.js';
 
 import shipUrl from '../assets/ship.png?url';
 import asteroidLarge0Url from '../assets/asteroid-large-0.png?url';
@@ -20,7 +20,7 @@ import fontUrl from '../assets/fonts/PocketCircuit.fnt?url';
 import fontImageUrl from '../assets/fonts/PocketCircuit.png?url';
 
 // Sprite textures come from the free packs listed in ATTRIBUTION.md; only
-// the retro ship, cow, particle, flame and the googly-eyed asteroid
+// the cow, particle, flame and the googly-eyed asteroid
 // variant are still drawn procedurally.
 export default class BootScene extends Phaser.Scene {
   constructor() {
@@ -47,7 +47,6 @@ export default class BootScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.drawRetroShip();
     this.drawCow();
     this.drawParticle();
     this.drawFlame();
@@ -59,20 +58,6 @@ export default class BootScene extends Phaser.Scene {
       repeat: -1,
     });
     this.scene.start('Title');
-  }
-
-  private drawRetroShip(): void {
-    const retro = this.add.graphics();
-    const px = RETRO.PIXEL_SIZE;
-    const block = (x: number, y: number, w: number, h: number): void => {
-      retro.fillRect((x - 1) * px, (y - 1) * px, w * px, h * px);
-    };
-    retro.fillStyle(COLOR.SHIP, 1);
-    block(2, 8, 1, 1); block(3, 6, 1, 1); block(4, 4, 1, 1); block(5, 2, 1, 1);
-    block(6, 1, 1, 1); block(7, 2, 1, 1); block(8, 4, 1, 1); block(9, 6, 1, 1);
-    block(10, 8, 1, 1); block(4, 9, 5, 1); block(5, 10, 3, 1); block(5, 11, 3, 1);
-    retro.generateTexture('ship-retro', TEXTURE.SHIP_RETRO, TEXTURE.SHIP_RETRO);
-    retro.destroy();
   }
 
   private drawCow(): void {
@@ -119,7 +104,7 @@ export default class BootScene extends Phaser.Scene {
     const source = this.textures.get('asteroid-large-0').getSourceImage() as HTMLImageElement | HTMLCanvasElement;
     ctx.drawImage(source, 0, 0, size, size);
     const center = size / 2;
-    const eyeRadius = RETRO.GOOGLY_EYE_RADIUS + 2;
+    const eyeRadius = GOOGLY.EYE_RADIUS + 2;
     for (const side of [-1, 1]) {
       const eyeX = center + side * ASTEROID_DRAWING.GOOGLY_EYE_X_OFFSET;
       const eyeY = center - ASTEROID_DRAWING.GOOGLY_EYE_Y_OFFSET;
@@ -128,7 +113,7 @@ export default class BootScene extends Phaser.Scene {
       ctx.fillStyle = '#ffffff';
       ctx.fill();
       ctx.beginPath();
-      ctx.arc(eyeX + side * ASTEROID_DRAWING.GOOGLY_PUPIL_OUTWARD_OFFSET, eyeY, RETRO.GOOGLY_EYE_RADIUS, 0, Math.PI * 2);
+      ctx.arc(eyeX + side * ASTEROID_DRAWING.GOOGLY_PUPIL_OUTWARD_OFFSET, eyeY, GOOGLY.EYE_RADIUS, 0, Math.PI * 2);
       ctx.fillStyle = '#111827';
       ctx.fill();
       ctx.beginPath();

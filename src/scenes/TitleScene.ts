@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { FONT, TITLE, WORLD } from '../game/constants.js';
-import { KonamiMatcher, RetroBuffer, normalizeGameKey } from '../eastereggs.js';
+import { KonamiMatcher, normalizeGameKey } from '../eastereggs.js';
 import { bestScore } from '../highscores.js';
 import { createBackground, scrollBackground, type Background } from './background.js';
 import { bitmapText } from './text.js';
@@ -8,9 +8,7 @@ import { bitmapText } from './text.js';
 export default class TitleScene extends Phaser.Scene {
   private background!: Background;
   private konami = new KonamiMatcher();
-  private retro = new RetroBuffer();
   private goldenShip = false;
-  private retroShip = false;
 
   constructor() {
     super({ key: 'Title' });
@@ -56,16 +54,12 @@ export default class TitleScene extends Phaser.Scene {
   private handleKey(event: KeyboardEvent): void {
     const key = event.key.toLowerCase();
     if (key === 'enter') {
-      this.scene.start('Game', { goldenShip: this.goldenShip, retroShip: this.retroShip });
+      this.scene.start('Game', { goldenShip: this.goldenShip });
       return;
     }
     if (this.konami.feed(normalizeGameKey(event.key))) {
       this.goldenShip = true;
       this.showToast('GOLDEN SHIP UNLOCKED!');
-    }
-    if (this.retro.feed(key)) {
-      this.retroShip = true;
-      this.showToast('RETRO MODE ENGAGED!');
     }
   }
 

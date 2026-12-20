@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { sfx, startThruster, stopThruster, toggleMuted } from '../audio.js';
-import { KonamiMatcher, RetroBuffer, normalizeGameKey } from '../eastereggs.js';
+import { KonamiMatcher, normalizeGameKey } from '../eastereggs.js';
 import {
   ASTEROID,
   BULLET,
@@ -43,7 +43,6 @@ import { vec, type Vec } from '../game/vec.js';
 
 interface InitData {
   goldenShip?: boolean;
-  retroShip?: boolean;
 }
 
 const POWERUP_KINDS: PowerUpKind[] = ['shield', 'life', 'rapid-fire'];
@@ -76,7 +75,6 @@ export default class GameScene extends Phaser.Scene {
   private cowBubble: Phaser.GameObjects.BitmapText | null = null;
   private cowExpiresAtMs = 0;
   private konami = new KonamiMatcher();
-  private retro = new RetroBuffer();
   private keys!: {
     left: Phaser.Input.Keyboard.Key;
     right: Phaser.Input.Keyboard.Key;
@@ -94,7 +92,7 @@ export default class GameScene extends Phaser.Scene {
 
   init(data: InitData): void {
     // The golden ship is a tint of the normal ship, applied in create().
-    this.shipTexture = data.retroShip ? 'ship-retro' : 'ship';
+    this.shipTexture = 'ship';
     this.startGolden = Boolean(data.goldenShip);
   }
 
@@ -162,11 +160,6 @@ export default class GameScene extends Phaser.Scene {
       });
       keyboard.on('keydown', (event: KeyboardEvent) => {
         if (this.konami.feed(normalizeGameKey(event.key))) this.ship.setTint(COLOR.SHIP_GOLDEN);
-        if (this.retro.feed(event.key)) {
-          this.ship.clearTint();
-          this.ship.setTexture('ship-retro');
-          this.ship.setDisplaySize(TEXTURE.SHIP_RETRO, TEXTURE.SHIP_RETRO);
-        }
       });
     }
 
@@ -175,11 +168,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   private applyShipDisplaySize(): void {
-    if (this.shipTexture === 'ship-retro') {
-      this.ship.setDisplaySize(TEXTURE.SHIP_RETRO, TEXTURE.SHIP_RETRO);
-    } else {
-      this.ship.setDisplaySize(TEXTURE.SHIP_WIDTH, TEXTURE.SHIP_HEIGHT);
-    }
+    this.ship.setDisplaySize(TEXTURE.SHIP_WIDTH, TEXTURE.SHIP_HEIGHT);
   }
 
   update(time: number, deltaMs: number): void {

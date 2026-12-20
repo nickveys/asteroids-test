@@ -142,7 +142,6 @@ export const AUDIO = {
 export const TEXTURE = {
   SHIP_WIDTH: 42,
   SHIP_HEIGHT: 57,
-  SHIP_RETRO: 32,
   ASTEROID_LARGE: 96,
   ASTEROID_MEDIUM: 60,
   ASTEROID_SMALL: 32,
@@ -217,9 +216,8 @@ export const COW = {
   EDGE_MARGIN: 20,
 } as const;
 
-export const RETRO = {
-  PIXEL_SIZE: 4,
-  GOOGLY_EYE_RADIUS: 3,
+export const GOOGLY = {
+  EYE_RADIUS: 3,
 } as const;
 
 export const SHIP_DRAWING = {

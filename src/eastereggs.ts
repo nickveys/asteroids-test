@@ -4,8 +4,6 @@ export const KONAMI_CODE = [
   'UP', 'UP', 'DOWN', 'DOWN', 'LEFT', 'RIGHT', 'LEFT', 'RIGHT', 'B', 'A',
 ] as const;
 
-export const RETRO_CODE = 'RETRO';
-
 /**
  * Normalise a raw `KeyboardEvent.key` (e.g. 'ArrowUp', 'b') into the
  * canonical form the matchers expect ('UP', 'B'). Without this, arrow
@@ -49,27 +47,5 @@ export class KonamiMatcher {
   reset(): void {
     this.progress = 0;
     this.isUnlocked = false;
-  }
-}
-
-/** Rolling buffer that detects typing RETRO (case-insensitive). */
-export class RetroBuffer {
-  private buffer = '';
-  private isActive = false;
-
-  get active(): boolean {
-    return this.isActive;
-  }
-
-  feed(key: string): boolean {
-    if (key.length !== 1) return this.isActive;
-    this.buffer = (this.buffer + key.toUpperCase()).slice(-RETRO_CODE.length);
-    if (this.buffer === RETRO_CODE) this.isActive = true;
-    return this.isActive;
-  }
-
-  reset(): void {
-    this.buffer = '';
-    this.isActive = false;
   }
 }
