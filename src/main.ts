@@ -7,6 +7,7 @@ import TitleScene from './scenes/TitleScene.js';
 
 new Phaser.Game({
   type: Phaser.AUTO,
+  pixelArt: true,
   parent: 'game',
   width: WORLD.WIDTH,
   height: WORLD.HEIGHT,

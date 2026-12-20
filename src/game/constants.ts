@@ -52,6 +52,8 @@ export const UFO = {
   RADIUS: 28,
   MARGIN: 30, // px from the edge where the UFO enters/exits
   EXIT_MARGIN: 80,
+  FRAME_SIZE: 80, // px, one frame of the Alenia hover spritesheet
+  HOVER_RATE: 10, // frames per second
 } as const;
 
 export const POWERUP = {
@@ -138,18 +140,16 @@ export const AUDIO = {
 } as const;
 
 export const TEXTURE = {
-  SHIP: 48,
+  SHIP_WIDTH: 42,
+  SHIP_HEIGHT: 57,
   SHIP_RETRO: 32,
   ASTEROID_LARGE: 96,
   ASTEROID_MEDIUM: 60,
   ASTEROID_SMALL: 32,
-  BULLET: 10,
-  UFO_WIDTH: 64,
-  UFO_HEIGHT: 32,
+  BULLET_WIDTH: 12,
+  BULLET_HEIGHT: 24,
   POWERUP: 36,
   PARTICLE: 16,
-  STAR: 6,
-  HEART: 28,
   COW_WIDTH: 40,
   COW_HEIGHT: 28,
 } as const;
@@ -157,31 +157,31 @@ export const TEXTURE = {
 export const COLOR = {
   BACKGROUND: 0x030712,
   SHIP: 0x22d3ee,
-  SHIP_HULL: 0x0e7490,
-  SHIP_COCKPIT: 0xa5f3fc,
   SHIP_GOLDEN: 0xfbbf24,
-  SHIP_GOLDEN_HULL: 0x92400e,
-  SHIP_GOLDEN_COCKPIT: 0xfde68a,
   FLAME: 0xf97316,
-  ASTEROID: 0x9ca3af,
-  ASTEROID_DARK: 0x4b5563,
-  BULLET: 0xfde68a,
-  UFO: 0xc084fc,
   PARTICLE: 0xfbbf24,
   SHIELD: 0x34d399,
   LIFE: 0xf87171,
   RAPID_FIRE: 0x60a5fa,
-  HEART: 0xfb7185,
-  STAR: 0xe5e7eb,
 } as const;
 
+// Pocket Circuit bitmap font (nick080989), loaded in BootScene.preload.
+// Sizes are integer multiples of the font's 12px design size so glyphs
+// stay crisp: 12, 24, 36, 48, 60.
 export const FONT = {
-  MONOSPACE: '"Courier New", monospace',
-  HUD_SIZE: 20,
-  TITLE_SIZE: 64,
-  HEADING_SIZE: 40,
-  BODY_SIZE: 22,
-  SMALL_SIZE: 16,
+  KEY: 'pocket-circuit',
+  HUD_SIZE: 24,
+  TITLE_SIZE: 60,
+  HEADING_SIZE: 36,
+  BODY_SIZE: 24,
+  SMALL_SIZE: 12,
+} as const;
+
+export const BACKGROUND = {
+  STARFIELD_ALPHA: 0.55,
+  SCROLL_NEBULA: 3, // px/s
+  SCROLL_STARFIELD: 8,
+  SCROLL_STARS_MID: 16,
 } as const;
 
 export const HUD = {
@@ -194,15 +194,9 @@ export const HUD = {
   SCORE_DIGITS: 6,
 } as const;
 
-export const STARFIELD = {
-  COUNT: 90,
-  MIN_SPEED: 4, // px/s drift
-  MAX_SPEED: 22,
-} as const;
-
 export const WAVE = {
   BANNER_MS: 1600,
-  BANNER_FONT_SIZE: 32,
+  BANNER_FONT_SIZE: 36,
 } as const;
 
 export const TIME = {
@@ -219,7 +213,7 @@ export const COW = {
   DRIFT_SPEED: 60, // px/s
   LIFETIME_MS: 6000,
   BUBBLE_OFFSET_Y: 18,
-  BUBBLE_FONT_SIZE: 16,
+  BUBBLE_FONT_SIZE: 12,
   EDGE_MARGIN: 20,
 } as const;
 
@@ -229,41 +223,15 @@ export const RETRO = {
 } as const;
 
 export const SHIP_DRAWING = {
-  LINE_WIDTH: 2,
-  NOSE_OFFSET: 22,
-  WING_OFFSET: 20,
-  WING_Y_OFFSET: -2,
-  WING_NOTCH_X: 9,
-  WING_NOTCH_Y: 8,
-  TAIL_OFFSET: 14,
-  COCKPIT_RADIUS: 4,
-  COCKPIT_Y_OFFSET: -4,
   FLAME_OFFSET: 6, // px beyond the ship radius
-  LIVES_ICON_SCALE: 0.7,
 } as const;
 
-export const UFO_DRAWING = {
-  LINE_WIDTH: 2,
-  DOME_HEIGHT: 18,
-  SAUCER_HEIGHT: 12,
-  LIGHT_SPACING: 14,
-} as const;
-
+// Offsets for the googly eyes drawn onto a large asteroid texture.
 export const ASTEROID_DRAWING = {
-  EDGE_MARGIN: 4, // inset from the texture edge when scaling the outline
-  LINE_WIDTH: 2,
   GOOGLY_EYE_X_OFFSET: 12,
   GOOGLY_EYE_Y_OFFSET: 6,
   GOOGLY_PUPIL_OUTWARD_OFFSET: 2,
   GOOGLY_HIGHLIGHT_OFFSET: 1,
-} as const;
-
-export const POWERUP_DRAWING = {
-  LINE_WIDTH: 2,
-  RING_RADIUS: 14,
-  CORE_RADIUS: 9,
-  HEART_CIRCLE_RADIUS: 7,
-  HEART_CIRCLE_OFFSET: 6,
 } as const;
 
 export const COW_DRAWING = {

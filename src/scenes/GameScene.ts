@@ -13,6 +13,7 @@ import {
   POWERUP,
   SHIP,
   SHIP_DRAWING,
+  TEXTURE,
   TIME,
   UFO,
   WAVE,
@@ -20,6 +21,8 @@ import {
   asteroidCountForLevel,
   asteroidSpeedFactorForLevel,
 } from '../game/constants.js';
+import { createBackground, scrollBackground, type Background } from './background.js';
+import { bitmapText } from './text.js';
 import {
   circlesCollide,
   crossedCowTrigger,
@@ -49,11 +52,13 @@ export default class GameScene extends Phaser.Scene {
   private state!: GameState;
   private ship!: Phaser.Physics.Arcade.Image;
   private shipTexture = 'ship';
+  private startGolden = false;
   private asteroids!: Phaser.Physics.Arcade.Group;
   private bullets!: Phaser.Physics.Arcade.Group;
   private powerups!: Phaser.Physics.Arcade.Group;
   private explosionEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
-  private ufo: Phaser.Physics.Arcade.Image | null = null;
+  private background!: Background;
+  private ufo: Phaser.Physics.Arcade.Sprite | null = null;
   private ufoNextFireAtMs = 0;
   private ufoDirection = 1;
   private paused = false;
@@ -62,13 +67,13 @@ export default class GameScene extends Phaser.Scene {
   private lastBlinkAtMs = 0;
   private lastFiredAtMs = 0;
   private waveTransitioning = false;
-  private scoreText!: Phaser.GameObjects.Text;
-  private levelText!: Phaser.GameObjects.Text;
-  private livesText!: Phaser.GameObjects.Text;
-  private pauseHint!: Phaser.GameObjects.Text;
+  private scoreText!: Phaser.GameObjects.BitmapText;
+  private levelText!: Phaser.GameObjects.BitmapText;
+  private livesText!: Phaser.GameObjects.BitmapText;
+  private pauseHint!: Phaser.GameObjects.BitmapText;
   private shieldRing!: Phaser.GameObjects.Graphics;
   private cowSprite: Phaser.GameObjects.Image | null = null;
-  private cowBubble: Phaser.GameObjects.Text | null = null;
+  private cowBubble: Phaser.GameObjects.BitmapText | null = null;
   private cowExpiresAtMs = 0;
   private konami = new KonamiMatcher();
   private retro = new RetroBuffer();
@@ -88,7 +93,9 @@ export default class GameScene extends Phaser.Scene {
   }
 
   init(data: InitData): void {
-    this.shipTexture = data.retroShip ? 'ship-retro' : data.goldenShip ? 'ship-golden' : 'ship';
+    // The golden ship is a tint of the normal ship, applied in create().
+    this.shipTexture = data.retroShip ? 'ship-retro' : 'ship';
+    this.startGolden = Boolean(data.goldenShip);
   }
 
   create(): void {
@@ -102,7 +109,10 @@ export default class GameScene extends Phaser.Scene {
     this.cowBubble = null;
     this.nextEntityId = 1;
 
+    this.background = createBackground(this);
     this.ship = this.physics.add.image(WORLD.WIDTH / 2, WORLD.HEIGHT / 2, this.shipTexture);
+    this.applyShipDisplaySize();
+    if (this.startGolden) this.ship.setTint(COLOR.SHIP_GOLDEN);
     this.ship.setCircle(SHIP.RADIUS, (this.ship.width - SHIP.RADIUS * 2) / 2, (this.ship.height - SHIP.RADIUS * 2) / 2);
     this.ship.setDepth(10);
 
@@ -119,18 +129,10 @@ export default class GameScene extends Phaser.Scene {
 
     this.shieldRing = this.add.graphics().setDepth(11);
 
-    this.scoreText = this.add.text(HUD.MARGIN, HUD.MARGIN, '', {
-      fontFamily: FONT.MONOSPACE, fontSize: `${FONT.HUD_SIZE}px`, color: '#ffffff',
-    });
-    this.levelText = this.add.text(HUD.LEVEL_X, HUD.MARGIN, '', {
-      fontFamily: FONT.MONOSPACE, fontSize: `${FONT.HUD_SIZE}px`, color: '#fbbf24',
-    }).setOrigin(0, 0);
-    this.livesText = this.add.text(HUD.LIVES_START_X, HUD.MARGIN, '', {
-      fontFamily: FONT.MONOSPACE, fontSize: `${FONT.HUD_SIZE}px`, color: '#fb7185',
-    });
-    this.pauseHint = this.add.text(HUD.PAUSE_HINT_X, HUD.MARGIN, 'P pause · M mute', {
-      fontFamily: FONT.MONOSPACE, fontSize: `${FONT.SMALL_SIZE}px`, color: '#6b7280',
-    });
+    this.scoreText = bitmapText(this, HUD.MARGIN, HUD.MARGIN, '', FONT.HUD_SIZE, 0xffffff);
+    this.levelText = bitmapText(this, HUD.LEVEL_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfbbf24).setOrigin(0, 0);
+    this.livesText = bitmapText(this, HUD.LIVES_START_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb7185);
+    this.pauseHint = bitmapText(this, HUD.PAUSE_HINT_X, HUD.MARGIN, 'P pause - M mute', FONT.SMALL_SIZE, 0x6b7280);
 
     this.physics.add.collider(this.bullets, this.asteroids, (bullet, asteroid) =>
       this.onBulletAsteroid(bullet as Phaser.Types.Physics.Arcade.GameObjectWithBody, asteroid as Phaser.Types.Physics.Arcade.GameObjectWithBody),
@@ -156,11 +158,15 @@ export default class GameScene extends Phaser.Scene {
       }) as unknown as GameScene['keys'];
       keyboard.on('keydown-P', () => this.togglePause());
       keyboard.on('keydown-M', () => {
-        this.pauseHint.setText(toggleMuted() ? 'MUTED' : 'P pause · M mute');
+        this.pauseHint.setText(toggleMuted() ? 'MUTED' : 'P pause - M mute');
       });
       keyboard.on('keydown', (event: KeyboardEvent) => {
-        if (this.konami.feed(normalizeGameKey(event.key))) this.ship.setTexture('ship-golden');
-        if (this.retro.feed(event.key)) this.ship.setTexture('ship-retro');
+        if (this.konami.feed(normalizeGameKey(event.key))) this.ship.setTint(COLOR.SHIP_GOLDEN);
+        if (this.retro.feed(event.key)) {
+          this.ship.clearTint();
+          this.ship.setTexture('ship-retro');
+          this.ship.setDisplaySize(TEXTURE.SHIP_RETRO, TEXTURE.SHIP_RETRO);
+        }
       });
     }
 
@@ -168,8 +174,17 @@ export default class GameScene extends Phaser.Scene {
     this.startWave();
   }
 
+  private applyShipDisplaySize(): void {
+    if (this.shipTexture === 'ship-retro') {
+      this.ship.setDisplaySize(TEXTURE.SHIP_RETRO, TEXTURE.SHIP_RETRO);
+    } else {
+      this.ship.setDisplaySize(TEXTURE.SHIP_WIDTH, TEXTURE.SHIP_HEIGHT);
+    }
+  }
+
   update(time: number, deltaMs: number): void {
     if (this.paused) return;
+    scrollBackground(this.background, deltaMs);
     const delta = deltaMs / 1000;
 
     if (this.shipAlive) this.updateShip(time, delta);
@@ -245,6 +260,7 @@ export default class GameScene extends Phaser.Scene {
     const rule = makeBullet(this.nextEntityId++, vec(this.ship.x, this.ship.y), Phaser.Math.DegToRad(this.ship.angle), friendly);
     bullet.setData('rule', rule);
     bullet.setActive(true).setVisible(true);
+    bullet.setDisplaySize(TEXTURE.BULLET_WIDTH, TEXTURE.BULLET_HEIGHT);
     const body = bullet.body as Phaser.Physics.Arcade.Body;
     body.reset(rule.position.x, rule.position.y);
     body.setVelocity(rule.velocity.x, rule.velocity.y);
@@ -329,6 +345,7 @@ export default class GameScene extends Phaser.Scene {
           rule.velocity = vec(Math.cos(angle) * UFO.FIRE_BULLET_SPEED, Math.sin(angle) * UFO.FIRE_BULLET_SPEED);
           bullet.setData('rule', rule);
           bullet.setActive(true).setVisible(true);
+          bullet.setDisplaySize(TEXTURE.BULLET_WIDTH, TEXTURE.BULLET_HEIGHT);
           const bulletBody = bullet.body as Phaser.Physics.Arcade.Body;
           bulletBody.reset(rule.position.x, rule.position.y);
           bulletBody.setVelocity(rule.velocity.x, rule.velocity.y);
@@ -347,7 +364,9 @@ export default class GameScene extends Phaser.Scene {
     this.ufoDirection = Math.random() < GAME.CENTER_OFFSET ? 1 : -1;
     const x = this.ufoDirection > 0 ? -UFO.MARGIN : WORLD.WIDTH + UFO.MARGIN;
     const y = Phaser.Math.Between(UFO.MARGIN, WORLD.HEIGHT - UFO.MARGIN);
-    this.ufo = this.physics.add.image(x, y, 'ufo').setDepth(9);
+    this.ufo = this.physics.add.sprite(x, y, 'ufo').setDepth(9);
+    this.ufo.play('ufo-hover');
+    this.ufo.setDisplaySize(UFO.FRAME_SIZE, UFO.FRAME_SIZE);
     this.ufo.setCircle(UFO.RADIUS, (this.ufo.width - UFO.RADIUS * 2) / 2, (this.ufo.height - UFO.RADIUS * 2) / 2);
     const body = this.ufo.body as Phaser.Physics.Arcade.Body;
     body.setVelocity(UFO.SPEED * this.ufoDirection, 0);
@@ -419,7 +438,10 @@ export default class GameScene extends Phaser.Scene {
     sprite.setData('rule', rule);
     sprite.setActive(true).setVisible(true);
     sprite.setRotation(rule.rotation);
-    sprite.setScale(1);
+    sprite.setDisplaySize(
+      rule.size === 'large' ? TEXTURE.ASTEROID_LARGE : rule.size === 'medium' ? TEXTURE.ASTEROID_MEDIUM : TEXTURE.ASTEROID_SMALL,
+      rule.size === 'large' ? TEXTURE.ASTEROID_LARGE : rule.size === 'medium' ? TEXTURE.ASTEROID_MEDIUM : TEXTURE.ASTEROID_SMALL,
+    );
     const body = sprite.body as Phaser.Physics.Arcade.Body;
     body.reset(rule.position.x, rule.position.y);
     body.setVelocity(rule.velocity.x, rule.velocity.y);
@@ -432,6 +454,7 @@ export default class GameScene extends Phaser.Scene {
     const rule: PowerUp = { id: this.nextEntityId++, position: vec(x, y), velocity: vec(0, 0), radius: POWERUP.RADIUS, kind, lifeMs: POWERUP.LIFE_MS };
     sprite.setData('rule', rule);
     sprite.setActive(true).setVisible(true);
+    sprite.setDisplaySize(TEXTURE.POWERUP, TEXTURE.POWERUP);
     const body = sprite.body as Phaser.Physics.Arcade.Body;
     body.reset(x, y);
     body.setVelocity(0, 0);
@@ -532,9 +555,8 @@ export default class GameScene extends Phaser.Scene {
 
   private spawnCow(): void {
     this.cowSprite = this.add.image(-COW.EDGE_MARGIN, Phaser.Math.Between(COW.EDGE_MARGIN, WORLD.HEIGHT - COW.EDGE_MARGIN), 'cow').setDepth(12);
-    this.cowBubble = this.add.text(this.cowSprite.x, this.cowSprite.y - COW.BUBBLE_OFFSET_Y, 'moo…', {
-      fontFamily: FONT.MONOSPACE, fontSize: `${COW.BUBBLE_FONT_SIZE}px`, color: '#ffffff',
-    }).setOrigin(0.5).setDepth(12);
+    this.cowBubble = bitmapText(this, this.cowSprite.x, this.cowSprite.y - COW.BUBBLE_OFFSET_Y, 'moo...', COW.BUBBLE_FONT_SIZE, 0xffffff)
+      .setOrigin(0.5).setDepth(12);
     this.cowExpiresAtMs = this.time.now + COW.LIFETIME_MS;
     sfx.moo();
   }
@@ -553,9 +575,8 @@ export default class GameScene extends Phaser.Scene {
   }
 
   private showBanner(text: string): void {
-    const banner = this.add.text(WORLD.WIDTH / 2, WORLD.HEIGHT / 2, text, {
-      fontFamily: FONT.MONOSPACE, fontSize: `${WAVE.BANNER_FONT_SIZE}px`, color: '#ffffff',
-    }).setOrigin(0.5).setDepth(20);
+    const banner = bitmapText(this, WORLD.WIDTH / 2, WORLD.HEIGHT / 2, text, WAVE.BANNER_FONT_SIZE, 0xffffff)
+      .setOrigin(0.5).setDepth(20);
     this.tweens.add({ targets: banner, alpha: 0, delay: WAVE.BANNER_MS, duration: 300, onComplete: () => banner.destroy() });
   }
 
@@ -570,6 +591,6 @@ export default class GameScene extends Phaser.Scene {
     this.paused = !this.paused;
     if (this.paused) this.physics.world.pause();
     else this.physics.world.resume();
-    this.pauseHint.setText(this.paused ? 'PAUSED' : 'P pause · M mute');
+    this.pauseHint.setText(this.paused ? 'PAUSED' : 'P pause - M mute');
   }
 }

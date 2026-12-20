@@ -1,14 +1,17 @@
 import Phaser from 'phaser';
 import { FONT, GAME_OVER, STORAGE, WORLD } from '../game/constants.js';
 import { loadHighScores, qualifiesForHighScore, saveHighScore, type HighScore } from '../highscores.js';
+import { createBackground, scrollBackground, type Background } from './background.js';
+import { bitmapText } from './text.js';
 
 export default class GameOverScene extends Phaser.Scene {
+  private background!: Background;
   private score = 0;
   private level = 1;
   private enteringName = false;
-  private nameEntry: Phaser.GameObjects.Text | null = null;
+  private nameEntry: Phaser.GameObjects.BitmapText | null = null;
   private callsign: string = STORAGE.DEFAULT_NAME;
-  private tableText: Phaser.GameObjects.Text | null = null;
+  private tableText: Phaser.GameObjects.BitmapText | null = null;
 
   constructor() {
     super({ key: 'GameOver' });
@@ -23,29 +26,29 @@ export default class GameOverScene extends Phaser.Scene {
   }
 
   create(): void {
-    this.add.text(WORLD.WIDTH / 2, GAME_OVER.HEADING_Y, 'GAME OVER', {
-      fontFamily: FONT.MONOSPACE, fontSize: `${FONT.TITLE_SIZE}px`, color: '#fb7185',
-    }).setOrigin(0.5);
+    this.background = createBackground(this);
 
-    this.add.text(WORLD.WIDTH / 2, GAME_OVER.SCORE_Y, `SCORE  ${this.score.toLocaleString()}   ·   LEVEL ${this.level}`, {
-      fontFamily: FONT.MONOSPACE, fontSize: `${FONT.HEADING_SIZE}px`, color: '#ffffff',
-    }).setOrigin(0.5);
+    bitmapText(this, WORLD.WIDTH / 2, GAME_OVER.HEADING_Y, 'GAME OVER', FONT.TITLE_SIZE, 0xfb7185).setOrigin(0.5);
+
+    bitmapText(this, WORLD.WIDTH / 2, GAME_OVER.SCORE_Y, `SCORE  ${this.score.toLocaleString()}   -   LEVEL ${this.level}`, FONT.HEADING_SIZE, 0xffffff)
+      .setOrigin(0.5);
 
     const qualifies = qualifiesForHighScore(this.score);
     if (qualifies) {
       this.enteringName = true;
-      this.nameEntry = this.add.text(WORLD.WIDTH / 2, GAME_OVER.PROMPT_Y, '', {
-        fontFamily: FONT.MONOSPACE, fontSize: `${FONT.BODY_SIZE}px`, color: '#fbbf24',
-      }).setOrigin(0.5);
+      this.nameEntry = bitmapText(this, WORLD.WIDTH / 2, GAME_OVER.PROMPT_Y, '', FONT.BODY_SIZE, 0xfbbf24).setOrigin(0.5);
       this.renderNameEntry();
     } else {
-      this.add.text(WORLD.WIDTH / 2, GAME_OVER.PROMPT_Y, 'ENTER — play again     Q — title screen', {
-        fontFamily: FONT.MONOSPACE, fontSize: `${FONT.BODY_SIZE}px`, color: '#e5e7eb',
-      }).setOrigin(0.5);
+      bitmapText(this, WORLD.WIDTH / 2, GAME_OVER.PROMPT_Y, 'ENTER - play again     Q - title screen', FONT.BODY_SIZE, 0xe5e7eb)
+        .setOrigin(0.5);
     }
     this.renderTable(loadHighScores());
 
     this.input.keyboard?.on('keydown', this.handleKey, this);
+  }
+
+  update(_time: number, deltaMs: number): void {
+    scrollBackground(this.background, deltaMs);
   }
 
   private handleKey(event: KeyboardEvent): void {
@@ -54,9 +57,8 @@ export default class GameOverScene extends Phaser.Scene {
         const name = this.callsign || STORAGE.DEFAULT_NAME;
         this.enteringName = false;
         this.renderTable(saveHighScore(name, this.score, this.level));
-        this.add.text(WORLD.WIDTH / 2, GAME_OVER.PROMPT_Y, 'ENTER — play again     Q — title screen', {
-          fontFamily: FONT.MONOSPACE, fontSize: `${FONT.BODY_SIZE}px`, color: '#e5e7eb',
-        }).setOrigin(0.5);
+        bitmapText(this, WORLD.WIDTH / 2, GAME_OVER.PROMPT_Y, 'ENTER - play again     Q - title screen', FONT.BODY_SIZE, 0xe5e7eb)
+          .setOrigin(0.5);
         return;
       }
       if (event.key === 'Backspace') {
@@ -81,8 +83,7 @@ export default class GameOverScene extends Phaser.Scene {
   private renderTable(scores: HighScore[]): void {
     this.tableText?.destroy();
     const lines = scores.map((entry, index) => `${index + 1}. ${entry.name.padEnd(8)} ${String(entry.score).padStart(6)}  LV ${entry.level}`);
-    this.tableText = this.add.text(WORLD.WIDTH / 2, GAME_OVER.TABLE_START_Y, lines.join('\n'), {
-      fontFamily: FONT.MONOSPACE, fontSize: `${FONT.BODY_SIZE}px`, color: '#e5e7eb', align: 'left',
-    }).setOrigin(0.5, 0);
+    this.tableText = bitmapText(this, WORLD.WIDTH / 2, GAME_OVER.TABLE_START_Y, lines.join('\n'), FONT.BODY_SIZE, 0xe5e7eb, Phaser.GameObjects.BitmapText.ALIGN_LEFT)
+      .setOrigin(0.5, 0);
   }
 }
