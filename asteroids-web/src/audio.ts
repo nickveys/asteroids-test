@@ -9,6 +9,11 @@ export function setMuted(value: boolean): void {
   muted = value;
 }
 
+export function toggleMuted(): boolean {
+  muted = !muted;
+  return muted;
+}
+
 function ensureContext(): AudioContext | null {
   if (muted) return null;
   try {

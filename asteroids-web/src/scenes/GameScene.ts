@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { setMuted, sfx } from '../audio.js';
+import { sfx, toggleMuted } from '../audio.js';
 import { KonamiMatcher, RetroBuffer } from '../eastereggs.js';
 import {
   ASTEROID,
@@ -36,7 +36,7 @@ import {
   wrapPosition,
 } from '../game/rules.js';
 import type { Asteroid, Bullet, GameState, PowerUp, PowerUpKind } from '../game/types.js';
-import { vec } from '../game/vec.js';
+import { vec, type Vec } from '../game/vec.js';
 
 interface InitData {
   goldenShip?: boolean;
@@ -155,8 +155,7 @@ export default class GameScene extends Phaser.Scene {
       }) as unknown as GameScene['keys'];
       keyboard.on('keydown-P', () => this.togglePause());
       keyboard.on('keydown-M', () => {
-        setMuted(true);
-        this.pauseHint.setText('MUTED');
+        this.pauseHint.setText(toggleMuted() ? 'MUTED' : 'P pause · M mute');
       });
       keyboard.on('keydown', (event: KeyboardEvent) => {
         const key = event.key.toLowerCase();
@@ -219,8 +218,11 @@ export default class GameScene extends Phaser.Scene {
       this.fireBullet(true);
     }
 
-    const wrapped = wrapPosition(vec(this.ship.x, this.ship.y), SHIP.RADIUS);
-    this.ship.setPosition(wrapped.x, wrapped.y);
+    if (this.ship.x < -SHIP.RADIUS || this.ship.x > WORLD.WIDTH + SHIP.RADIUS
+      || this.ship.y < -SHIP.RADIUS || this.ship.y > WORLD.HEIGHT + SHIP.RADIUS) {
+      const wrapped = wrapPosition(vec(this.ship.x, this.ship.y), SHIP.RADIUS);
+      this.ship.setPosition(wrapped.x, wrapped.y);
+    }
 
     if (time < this.invulnerableUntilMs) {
       if (time - this.lastBlinkAtMs > SHIP.BLINK_MS) {
@@ -245,14 +247,26 @@ export default class GameScene extends Phaser.Scene {
     if (friendly) sfx.laser();
   }
 
+  // Teleport only when actually out of bounds: resetting the body every
+  // frame fights Arcade's sprite/body sync and freezes the object. A bounds
+  // check (not an equality check against wrapPosition) is used because the
+  // modulo arithmetic can return a value differing in the last ULP.
+  // reset() zeroes velocity, so it is re-applied from the rule.
+  private wrapSprite(sprite: Phaser.Physics.Arcade.Image, radius: number, velocity: Vec): void {
+    if (sprite.x < -radius || sprite.x > WORLD.WIDTH + radius
+      || sprite.y < -radius || sprite.y > WORLD.HEIGHT + radius) {
+      const wrapped = wrapPosition(vec(sprite.x, sprite.y), radius);
+      const body = sprite.body as Phaser.Physics.Arcade.Body;
+      body.reset(wrapped.x, wrapped.y);
+      body.setVelocity(velocity.x, velocity.y);
+    }
+  }
+
   private updateAsteroids(delta: number): void {
     for (const sprite of this.asteroids.getChildren() as Phaser.Physics.Arcade.Image[]) {
       const rule = sprite.getData('rule') as Asteroid | undefined;
       if (!rule) continue;
-      const body = sprite.body as Phaser.Physics.Arcade.Body;
-      const wrapped = wrapPosition(vec(sprite.x, sprite.y), rule.radius);
-      body.reset(wrapped.x, wrapped.y);
-      body.setVelocity(rule.velocity.x, rule.velocity.y);
+      this.wrapSprite(sprite, rule.radius, rule.velocity);
       rule.rotation += rule.angularVelocity * delta;
       sprite.setRotation(rule.rotation);
     }
@@ -267,10 +281,7 @@ export default class GameScene extends Phaser.Scene {
         sprite.destroy();
         continue;
       }
-      const body = sprite.body as Phaser.Physics.Arcade.Body;
-      const wrapped = wrapPosition(vec(sprite.x, sprite.y), rule.radius);
-      body.reset(wrapped.x, wrapped.y);
-      body.setVelocity(rule.velocity.x, rule.velocity.y);
+      this.wrapSprite(sprite, rule.radius, rule.velocity);
       if (this.ufo && rule.friendly && circlesCollide(
         { position: vec(sprite.x, sprite.y), radius: rule.radius },
         { position: vec(this.ufo.x, this.ufo.y), radius: UFO.RADIUS },

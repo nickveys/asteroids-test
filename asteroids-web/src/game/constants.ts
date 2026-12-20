@@ -26,11 +26,11 @@ export const GAME = {
 export const SHIP = {
   RADIUS: 16,
   THRUST: 420, // px/s^2
-  ROTATION_SPEED: 4.2, // rad/s
+  ROTATION_SPEED: 6.5, // rad/s
   FIRE_COOLDOWN_MS: 220,
   RAPID_FIRE_COOLDOWN_MS: 90,
   INVULNERABLE_MS: 2500,
-  BODY_DAMPING: 0.6, // px/s of velocity lost per second (gentle drag)
+  BODY_DAMPING: 0.15, // velocity fraction lost per second (gentle drag)
   BLINK_MS: 100, // invulnerability blink interval
 } as const;
 
@@ -156,7 +156,11 @@ export const TEXTURE = {
 export const COLOR = {
   BACKGROUND: 0x030712,
   SHIP: 0x22d3ee,
+  SHIP_HULL: 0x0e7490,
+  SHIP_COCKPIT: 0xa5f3fc,
   SHIP_GOLDEN: 0xfbbf24,
+  SHIP_GOLDEN_HULL: 0x92400e,
+  SHIP_GOLDEN_COCKPIT: 0xfde68a,
   FLAME: 0xf97316,
   ASTEROID: 0x9ca3af,
   ASTEROID_DARK: 0x4b5563,
@@ -227,8 +231,12 @@ export const SHIP_DRAWING = {
   LINE_WIDTH: 2,
   NOSE_OFFSET: 22,
   WING_OFFSET: 20,
+  WING_Y_OFFSET: -2,
+  WING_NOTCH_X: 9,
+  WING_NOTCH_Y: 8,
   TAIL_OFFSET: 14,
-  BODY_OFFSET: 6,
+  COCKPIT_RADIUS: 4,
+  COCKPIT_Y_OFFSET: -4,
   FLAME_OFFSET: 6, // px beyond the ship radius
   LIVES_ICON_SCALE: 0.7,
 } as const;

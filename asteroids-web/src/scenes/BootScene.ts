@@ -23,23 +23,31 @@ export default class BootScene extends Phaser.Scene {
     const size = TEXTURE.SHIP;
     const half = size / 2;
     const g = this.add.graphics();
+    // Dart silhouette with concave wing notches, so the ship reads as a
+    // ship (not a rock) against the grey filled asteroid textures.
     const outline: Phaser.Math.Vector2[] = [
-      vec(-SHIP_DRAWING.WING_OFFSET, -SHIP_DRAWING.BODY_OFFSET),
+      vec(-SHIP_DRAWING.WING_OFFSET, SHIP_DRAWING.WING_Y_OFFSET),
+      vec(-SHIP_DRAWING.WING_NOTCH_X, SHIP_DRAWING.WING_NOTCH_Y),
       vec(-SHIP_DRAWING.TAIL_OFFSET, SHIP_DRAWING.TAIL_OFFSET),
       vec(SHIP_DRAWING.TAIL_OFFSET, SHIP_DRAWING.TAIL_OFFSET),
-      vec(SHIP_DRAWING.WING_OFFSET, -SHIP_DRAWING.BODY_OFFSET),
+      vec(SHIP_DRAWING.WING_NOTCH_X, SHIP_DRAWING.WING_NOTCH_Y),
+      vec(SHIP_DRAWING.WING_OFFSET, SHIP_DRAWING.WING_Y_OFFSET),
       vec(0, -SHIP_DRAWING.NOSE_OFFSET),
     ].map((point) => new Phaser.Math.Vector2(point.x + half, point.y + half));
-    g.lineStyle(SHIP_DRAWING.LINE_WIDTH, COLOR.SHIP, 1);
-    g.strokePoints(outline, true);
-    g.generateTexture('ship', size, size);
-    g.clear();
+    const drawShip = (key: string, line: number, hull: number, cockpit: number): void => {
+      g.fillStyle(hull, 1);
+      g.fillPoints(outline, true);
+      g.lineStyle(SHIP_DRAWING.LINE_WIDTH, line, 1);
+      g.strokePoints(outline, true);
+      g.fillStyle(cockpit, 1);
+      g.fillCircle(half, half + SHIP_DRAWING.COCKPIT_Y_OFFSET, SHIP_DRAWING.COCKPIT_RADIUS);
+      g.generateTexture(key, size, size);
+      g.clear();
+    };
+    drawShip('ship', COLOR.SHIP, COLOR.SHIP_HULL, COLOR.SHIP_COCKPIT);
 
     // Golden variant (Konami code easter egg).
-    g.lineStyle(SHIP_DRAWING.LINE_WIDTH, COLOR.SHIP_GOLDEN, 1);
-    g.strokePoints(outline, true);
-    g.generateTexture('ship-golden', size, size);
-    g.clear();
+    drawShip('ship-golden', COLOR.SHIP_GOLDEN, COLOR.SHIP_GOLDEN_HULL, COLOR.SHIP_GOLDEN_COCKPIT);
 
     // Retro pixel ship (RETRO easter egg): blocky 32px version.
     const retro = this.add.graphics();
