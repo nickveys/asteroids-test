@@ -16,7 +16,7 @@ import ufoUrl from '../assets/ufo.png?url';
 import nebulaUrl from '../assets/nebula.png?url';
 import starfieldUrl from '../assets/starfield.png?url';
 import starsMidUrl from '../assets/stars-mid.png?url';
-import fontUrl from '../assets/fonts/PocketCircuit.fnt?url';
+import fontUrl from '../assets/fonts/PocketCircuit.xml?url';
 import fontImageUrl from '../assets/fonts/PocketCircuit.png?url';
 
 // Sprite textures come from the free packs listed in ATTRIBUTION.md; only
@@ -43,7 +43,7 @@ export default class BootScene extends Phaser.Scene {
     this.load.image('nebula', nebulaUrl);
     this.load.image('starfield', starfieldUrl);
     this.load.image('stars-mid', starsMidUrl);
-    this.load.bitmapFont(FONT.KEY, fontUrl, fontImageUrl);
+    this.load.bitmapFont(FONT.KEY, fontImageUrl, fontUrl);
   }
 
   create(): void {
