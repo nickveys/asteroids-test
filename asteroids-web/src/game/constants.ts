@@ -133,6 +133,7 @@ export const AUDIO = {
       { fromHz: 311, toHz: 311, durationMs: 320, volume: 0.11, delayMs: 450 },
     ],
     MOO: { fromHz: 220, toHz: 140, durationMs: 420, volume: 0.14 },
+    THRUSTER: { bufferSeconds: 1, volume: 0.09, filterCutoffHz: 800, fadeMs: 60 },
   },
 } as const;
 

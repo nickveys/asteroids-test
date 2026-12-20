@@ -42,6 +42,12 @@ describe('asteroid splitting and scoring', () => {
     expect(smalls).toHaveLength(2);
     expect(smalls.every((a) => a.size === 'small')).toBe(true);
   });
+  it('children originate at the parent position', () => {
+    const parent = makeAsteroid(1, 'large', vec(321, 123), vec(20, 0), 42, false);
+    const children = splitAsteroid(parent, (() => { let n = 10; return () => n++; })());
+    expect(children.every((c) => c.position.x === parent.position.x && c.position.y === parent.position.y)).toBe(true);
+  });
+
   it('small asteroids do not split', () => {
     const small = makeAsteroid(1, 'small', vec(0, 0), vec(0, 0), 7, false);
     expect(splitAsteroid(small, () => 99)).toEqual([]);

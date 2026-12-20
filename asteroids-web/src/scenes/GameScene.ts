@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { sfx, toggleMuted } from '../audio.js';
+import { sfx, startThruster, stopThruster, toggleMuted } from '../audio.js';
 import { KonamiMatcher, RetroBuffer, normalizeGameKey } from '../eastereggs.js';
 import {
   ASTEROID,
@@ -92,6 +92,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   create(): void {
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, stopThruster);
     this.state = initialGameState(this.time.now);
     this.paused = false;
     this.shipAlive = true;
@@ -208,6 +209,9 @@ export default class GameScene extends Phaser.Scene {
       body.velocity.x += Math.sin(radians) * SHIP.THRUST * delta;
       body.velocity.y -= Math.cos(radians) * SHIP.THRUST * delta;
       this.explosionEmitter.explode(1, this.ship.x - Math.sin(radians) * SHIP_DRAWING.FLAME_OFFSET, this.ship.y + Math.cos(radians) * SHIP_DRAWING.FLAME_OFFSET);
+      startThruster();
+    } else {
+      stopThruster();
     }
     // Gentle drag.
     const dragFactor = 1 - SHIP.BODY_DAMPING * delta * 10;
@@ -268,6 +272,9 @@ export default class GameScene extends Phaser.Scene {
       const rule = sprite.getData('rule') as Asteroid | undefined;
       if (!rule) continue;
       this.wrapSprite(sprite, rule.radius, rule.velocity);
+      // Keep the rule in sync with the sprite, so splits spawn at the
+      // asteroid's current position rather than its spawn point.
+      rule.position = vec(sprite.x, sprite.y);
       rule.rotation += rule.angularVelocity * delta;
       sprite.setRotation(rule.rotation);
     }
@@ -451,6 +458,7 @@ export default class GameScene extends Phaser.Scene {
       return;
     }
     this.state.lives--;
+    stopThruster();
     this.explosionEmitter.explode(PARTICLE.BURST, this.ship.x, this.ship.y);
     sfx.hit();
     this.shipAlive = false;

@@ -7,10 +7,11 @@ let muted = false;
 
 export function setMuted(value: boolean): void {
   muted = value;
+  if (muted) stopThruster();
 }
 
 export function toggleMuted(): boolean {
-  muted = !muted;
+  setMuted(!muted);
   return muted;
 }
 
@@ -63,6 +64,53 @@ function noiseBurst(durationMs: number, volume: number = AUDIO.DEFAULT_NOISE_VOL
   gain.gain.value = volume;
   source.connect(gain).connect(ctx.destination);
   source.start();
+}
+
+interface ThrusterHandle {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
+}
+
+let thruster: ThrusterHandle | null = null;
+
+/** Continuous looping noise through a lowpass filter, while thrusting. */
+export function startThruster(): void {
+  if (thruster) return;
+  const ctx = ensureContext();
+  if (!ctx) return;
+  const length = Math.max(AUDIO.NOISE_FALLBACK_LENGTH, Math.floor(AUDIO.SFX.THRUSTER.bufferSeconds * ctx.sampleRate));
+  const buffer = ctx.createBuffer(AUDIO.NOISE_CHANNELS, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  source.loop = true;
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.frequency.value = AUDIO.SFX.THRUSTER.filterCutoffHz;
+  const gain = ctx.createGain();
+  const now = ctx.currentTime;
+  gain.gain.setValueAtTime(0, now);
+  gain.gain.linearRampToValueAtTime(AUDIO.SFX.THRUSTER.volume, now + AUDIO.SFX.THRUSTER.fadeMs / AUDIO.MS_PER_SECOND);
+  source.connect(filter).connect(gain).connect(ctx.destination);
+  source.start();
+  thruster = { source, gain };
+}
+
+export function stopThruster(): void {
+  if (!thruster) return;
+  const { source, gain } = thruster;
+  thruster = null;
+  const ctx = context;
+  if (!ctx) {
+    source.stop();
+    return;
+  }
+  const now = ctx.currentTime;
+  gain.gain.cancelScheduledValues(now);
+  gain.gain.setValueAtTime(gain.gain.value, now);
+  gain.gain.linearRampToValueAtTime(0, now + AUDIO.SFX.THRUSTER.fadeMs / AUDIO.MS_PER_SECOND);
+  source.stop(now + AUDIO.SFX.THRUSTER.fadeMs / AUDIO.MS_PER_SECOND + AUDIO.OSC_STOP_SLACK_MS / AUDIO.MS_PER_SECOND);
 }
 
 export const sfx = {
