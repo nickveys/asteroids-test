@@ -33,8 +33,8 @@ export interface GameState {
   level: number;
   score: number;
   lives: number;
-  shieldUntilMs: number;
-  shieldLayers: number;
+  // One expiry timestamp per shield layer, each set when that layer was picked up.
+  shieldExpiresAtMs: number[];
   rapidFireUntilMs: number;
   asteroidsDestroyedThisLevel: number;
   ufoSeenThisLevel: boolean;
