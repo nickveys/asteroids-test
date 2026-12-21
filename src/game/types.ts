@@ -34,6 +34,7 @@ export interface GameState {
   score: number;
   lives: number;
   shieldUntilMs: number;
+  shieldLayers: number;
   rapidFireUntilMs: number;
   asteroidsDestroyedThisLevel: number;
   ufoSeenThisLevel: boolean;

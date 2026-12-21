@@ -205,11 +205,14 @@ export default class GameScene extends Phaser.Scene {
       }
     }
 
-    // Shield ring follows the ship.
+    // Shield rings follow the ship, one concentric ring per layer.
     this.shieldRing.clear();
-    if (this.shipAlive && this.state.shieldUntilMs > time) {
-      this.shieldRing.lineStyle(2, COLOR.SHIELD, 1);
-      this.shieldRing.strokeCircle(this.ship.x, this.ship.y, SHIP.RADIUS + 8);
+    if (this.state.shieldUntilMs <= time) this.state.shieldLayers = 0;
+    if (this.shipAlive && this.state.shieldLayers > 0) {
+      for (let i = 0; i < this.state.shieldLayers; i++) {
+        this.shieldRing.lineStyle(2, COLOR.SHIELD, 1 - i * 0.25);
+        this.shieldRing.strokeCircle(this.ship.x, this.ship.y, SHIP.RADIUS + 8 + i * POWERUP.SHIELD_RING_GAP);
+      }
     }
   }
 
@@ -482,15 +485,19 @@ export default class GameScene extends Phaser.Scene {
     if (!rule || !sprite.active) return;
     sprite.destroy();
     sfx.powerup();
-    if (rule.kind === 'shield') this.state.shieldUntilMs = this.time.now + POWERUP.SHIELD_DURATION_MS;
+    if (rule.kind === 'shield') {
+      if (this.state.shieldLayers < POWERUP.MAX_SHIELD_LAYERS) this.state.shieldLayers++;
+      this.state.shieldUntilMs = this.time.now + POWERUP.SHIELD_DURATION_MS;
+    }
     else if (rule.kind === 'rapid-fire') this.state.rapidFireUntilMs = this.time.now + POWERUP.RAPID_FIRE_DURATION_MS;
     else this.state.lives = Math.min(this.state.lives + 1, 9);
     this.updateHud();
   }
 
   private hitShip(): void {
-    if (this.time.now < this.state.shieldUntilMs) {
-      this.state.shieldUntilMs = 0;
+    if (this.time.now < this.state.shieldUntilMs && this.state.shieldLayers > 0) {
+      this.state.shieldLayers--;
+      if (this.state.shieldLayers === 0) this.state.shieldUntilMs = 0;
       this.updateHud();
       return;
     }

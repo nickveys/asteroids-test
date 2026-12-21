@@ -104,6 +104,7 @@ export function initialGameState(nowMs: number): GameState {
     score: 0,
     lives: GAME.STARTING_LIVES,
     shieldUntilMs: 0,
+    shieldLayers: 0,
     rapidFireUntilMs: 0,
     asteroidsDestroyedThisLevel: 0,
     ufoSeenThisLevel: false,
