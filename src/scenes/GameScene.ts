@@ -56,6 +56,7 @@ export default class GameScene extends Phaser.Scene {
   private bullets!: Phaser.Physics.Arcade.Group;
   private powerups!: Phaser.Physics.Arcade.Group;
   private explosionEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private thrusterEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private background!: Background;
   private ufo: Phaser.Physics.Arcade.Sprite | null = null;
   private ufoNextFireAtMs = 0;
@@ -122,6 +123,14 @@ export default class GameScene extends Phaser.Scene {
       speed: { min: PARTICLE.EXPLOSION_SPEED_MIN, max: PARTICLE.EXPLOSION_SPEED_MAX },
       lifespan: PARTICLE.LIFETIME_MS,
       scale: { min: PARTICLE.SCALE_MIN, max: PARTICLE.SCALE_MAX },
+      emitting: false,
+    });
+    // Exhaust is aimed straight out the back of the ship, within a narrow cone.
+    this.thrusterEmitter = this.add.particles(0, 0, 'particle', {
+      speed: { min: PARTICLE.THRUST_SPEED_MIN, max: PARTICLE.THRUST_SPEED_MAX },
+      lifespan: PARTICLE.THRUST_LIFETIME_MS,
+      scale: { min: PARTICLE.SCALE_MIN, max: PARTICLE.SCALE_MAX },
+      angle: { min: 0, max: 0 },
       emitting: false,
     });
 
@@ -226,7 +235,12 @@ export default class GameScene extends Phaser.Scene {
     if (this.keys.up.isDown || this.keys.w.isDown) {
       body.velocity.x += Math.sin(radians) * SHIP.THRUST * delta;
       body.velocity.y -= Math.cos(radians) * SHIP.THRUST * delta;
-      this.explosionEmitter.explode(1, this.ship.x - Math.sin(radians) * SHIP_DRAWING.FLAME_OFFSET, this.ship.y + Math.cos(radians) * SHIP_DRAWING.FLAME_OFFSET);
+      // Exhaust starts at the tail edge and travels backwards along the heading.
+      const tail = TEXTURE.SHIP_HEIGHT / 2 + SHIP_DRAWING.FLAME_OFFSET;
+      // Screen-space angle (0 = right) is 90 deg ahead of the ship's up-based heading.
+      const backDeg = Phaser.Math.RadToDeg(radians) + 90;
+      this.thrusterEmitter.setEmitterAngle({ min: backDeg - PARTICLE.THRUST_SPREAD_DEG, max: backDeg + PARTICLE.THRUST_SPREAD_DEG });
+      this.thrusterEmitter.explode(1, this.ship.x - Math.sin(radians) * tail, this.ship.y + Math.cos(radians) * tail);
       startThruster();
     } else {
       stopThruster();

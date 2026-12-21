@@ -97,7 +97,10 @@ export type AsteroidSize = keyof typeof ASTEROID.SIZES;
 
 export const PARTICLE = {
   BURST: 18,
-  THRUST_RATE: 40, // particles per second while thrusting
+  THRUST_SPEED_MIN: 60, // px/s
+  THRUST_SPEED_MAX: 160, // px/s
+  THRUST_SPREAD_DEG: 18, // half-angle of the exhaust cone behind the ship
+  THRUST_LIFETIME_MS: 350,
   EXPLOSION_SPEED_MIN: 40, // px/s
   EXPLOSION_SPEED_MAX: 260, // px/s
   LIFETIME_MS: 500,
