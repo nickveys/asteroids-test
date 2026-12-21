@@ -250,6 +250,8 @@ export default class GameScene extends Phaser.Scene {
     bullet.setData('rule', rule);
     bullet.setActive(true).setVisible(true);
     bullet.setDisplaySize(TEXTURE.BULLET_WIDTH, TEXTURE.BULLET_HEIGHT);
+    // Bullet texture's long axis is vertical, matching angle 0 = up.
+    bullet.setRotation(Phaser.Math.DegToRad(this.ship.angle));
     const body = bullet.body as Phaser.Physics.Arcade.Body;
     body.reset(rule.position.x, rule.position.y);
     body.setVelocity(rule.velocity.x, rule.velocity.y);
@@ -330,11 +332,14 @@ export default class GameScene extends Phaser.Scene {
         const angle = Math.atan2(this.ship.y - this.ufo.y, this.ship.x - this.ufo.x);
         const bullet = this.bullets.get(this.ufo.x, this.ufo.y, 'bullet') as Phaser.Physics.Arcade.Image | null;
         if (bullet) {
-          const rule = makeBullet(this.nextEntityId++, vec(this.ufo.x, this.ufo.y), angle, false);
+          // makeBullet takes the ship convention (angle 0 = up); convert from atan2.
+          const heading = angle + Math.PI / 2;
+          const rule = makeBullet(this.nextEntityId++, vec(this.ufo.x, this.ufo.y), heading, false);
           rule.velocity = vec(Math.cos(angle) * UFO.FIRE_BULLET_SPEED, Math.sin(angle) * UFO.FIRE_BULLET_SPEED);
           bullet.setData('rule', rule);
           bullet.setActive(true).setVisible(true);
           bullet.setDisplaySize(TEXTURE.BULLET_WIDTH, TEXTURE.BULLET_HEIGHT);
+          bullet.setRotation(heading);
           const bulletBody = bullet.body as Phaser.Physics.Arcade.Body;
           bulletBody.reset(rule.position.x, rule.position.y);
           bulletBody.setVelocity(rule.velocity.x, rule.velocity.y);
