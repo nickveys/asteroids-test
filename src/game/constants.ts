@@ -68,7 +68,7 @@ export const POWERUP = {
 
 export const ASTEROID = {
   SIZES: {
-    large: { radius: 44, speed: 46, score: 20 },
+    large: { radius: 40, speed: 46, score: 20 },
     medium: { radius: 26, speed: 78, score: 50 },
     small: { radius: 13, speed: 118, score: 100 },
   },

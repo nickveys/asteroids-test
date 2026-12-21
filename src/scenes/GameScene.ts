@@ -111,7 +111,7 @@ export default class GameScene extends Phaser.Scene {
     this.ship = this.physics.add.image(WORLD.WIDTH / 2, WORLD.HEIGHT / 2, this.shipTexture);
     this.applyShipDisplaySize();
     if (this.startGolden) this.ship.setTint(COLOR.SHIP_GOLDEN);
-    this.ship.setCircle(SHIP.RADIUS, (this.ship.width - SHIP.RADIUS * 2) / 2, (this.ship.height - SHIP.RADIUS * 2) / 2);
+    this.setDisplayCircle(this.ship, SHIP.RADIUS);
     this.ship.setDepth(10);
 
     this.asteroids = this.physics.add.group();
@@ -169,6 +169,17 @@ export default class GameScene extends Phaser.Scene {
 
   private applyShipDisplaySize(): void {
     this.ship.setDisplaySize(TEXTURE.SHIP_WIDTH, TEXTURE.SHIP_HEIGHT);
+  }
+
+  // Arcade setCircle works in source (texture) pixels, not display pixels;
+  // convert so the hitbox matches the on-screen size despite display scaling.
+  private setDisplayCircle(sprite: Phaser.Physics.Arcade.Image | Phaser.Physics.Arcade.Sprite, displayRadius: number): void {
+    const radius = displayRadius / sprite.scaleX;
+    (sprite.body as Phaser.Physics.Arcade.Body).setCircle(
+      radius,
+      (sprite.frame.width - radius * 2) / 2,
+      (sprite.frame.height - radius * 2) / 2,
+    );
   }
 
   update(time: number, deltaMs: number): void {
@@ -255,7 +266,7 @@ export default class GameScene extends Phaser.Scene {
     const body = bullet.body as Phaser.Physics.Arcade.Body;
     body.reset(rule.position.x, rule.position.y);
     body.setVelocity(rule.velocity.x, rule.velocity.y);
-    bullet.setCircle(BULLET.RADIUS, (bullet.width - BULLET.RADIUS * 2) / 2, (bullet.height - BULLET.RADIUS * 2) / 2);
+    this.setDisplayCircle(bullet, BULLET.RADIUS);
     if (friendly) sfx.laser();
   }
 
@@ -343,7 +354,7 @@ export default class GameScene extends Phaser.Scene {
           const bulletBody = bullet.body as Phaser.Physics.Arcade.Body;
           bulletBody.reset(rule.position.x, rule.position.y);
           bulletBody.setVelocity(rule.velocity.x, rule.velocity.y);
-          bullet.setCircle(BULLET.RADIUS, (bullet.width - BULLET.RADIUS * 2) / 2, (bullet.height - BULLET.RADIUS * 2) / 2);
+          this.setDisplayCircle(bullet, BULLET.RADIUS);
         }
       }
       return;
@@ -361,7 +372,7 @@ export default class GameScene extends Phaser.Scene {
     this.ufo = this.physics.add.sprite(x, y, 'ufo').setDepth(9);
     this.ufo.play('ufo-hover');
     this.ufo.setDisplaySize(UFO.FRAME_SIZE, UFO.FRAME_SIZE);
-    this.ufo.setCircle(UFO.RADIUS, (this.ufo.width - UFO.RADIUS * 2) / 2, (this.ufo.height - UFO.RADIUS * 2) / 2);
+    this.setDisplayCircle(this.ufo, UFO.RADIUS);
     const body = this.ufo.body as Phaser.Physics.Arcade.Body;
     body.setVelocity(UFO.SPEED * this.ufoDirection, 0);
     this.ufoNextFireAtMs = this.time.now + UFO.FIRE_INTERVAL_MS;
@@ -439,7 +450,7 @@ export default class GameScene extends Phaser.Scene {
     const body = sprite.body as Phaser.Physics.Arcade.Body;
     body.reset(rule.position.x, rule.position.y);
     body.setVelocity(rule.velocity.x, rule.velocity.y);
-    body.setCircle(rule.radius, (sprite.width - rule.radius * 2) / 2, (sprite.height - rule.radius * 2) / 2);
+    this.setDisplayCircle(sprite, rule.radius);
     sprite.setDepth(5);
   }
 
@@ -452,7 +463,7 @@ export default class GameScene extends Phaser.Scene {
     const body = sprite.body as Phaser.Physics.Arcade.Body;
     body.reset(x, y);
     body.setVelocity(0, 0);
-    body.setCircle(POWERUP.RADIUS, (sprite.width - POWERUP.RADIUS * 2) / 2, (sprite.height - POWERUP.RADIUS * 2) / 2);
+    this.setDisplayCircle(sprite, POWERUP.RADIUS);
     sprite.setDepth(8);
   }
 
