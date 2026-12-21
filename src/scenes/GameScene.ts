@@ -132,13 +132,13 @@ export default class GameScene extends Phaser.Scene {
     this.livesText = bitmapText(this, HUD.LIVES_START_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb7185);
     this.pauseHint = bitmapText(this, HUD.PAUSE_HINT_X, HUD.MARGIN, 'P pause - M mute', FONT.SMALL_SIZE, 0x6b7280);
 
-    this.physics.add.collider(this.bullets, this.asteroids, (bullet, asteroid) =>
+    this.physics.add.overlap(this.bullets, this.asteroids, (bullet, asteroid) =>
       this.onBulletAsteroid(bullet as Phaser.Types.Physics.Arcade.GameObjectWithBody, asteroid as Phaser.Types.Physics.Arcade.GameObjectWithBody),
     );
     this.physics.add.collider(this.ship, this.asteroids, (_ship, asteroid) =>
       this.onShipAsteroid(asteroid as Phaser.Types.Physics.Arcade.GameObjectWithBody),
     );
-    this.physics.add.collider(this.ship, this.powerups, (_ship, powerup) =>
+    this.physics.add.overlap(this.ship, this.powerups, (_ship, powerup) =>
       this.onPowerUp(powerup as Phaser.Types.Physics.Arcade.GameObjectWithBody),
     );
 
@@ -315,6 +315,14 @@ export default class GameScene extends Phaser.Scene {
         sprite.destroy();
         this.destroyUfo();
       }
+      if (!rule.friendly && this.shipAlive && this.time.now >= this.invulnerableUntilMs
+        && circlesCollide(
+          { position: vec(sprite.x, sprite.y), radius: rule.radius },
+          { position: vec(this.ship.x, this.ship.y), radius: SHIP.RADIUS },
+        )) {
+        sprite.destroy();
+        this.hitShip();
+      }
     }
   }
 
@@ -397,9 +405,10 @@ export default class GameScene extends Phaser.Scene {
     const asteroid = asteroidObj as Phaser.Physics.Arcade.Image;
     const bulletRule = bullet.getData('rule') as Bullet | undefined;
     const asteroidRule = asteroid.getData('rule') as Asteroid | undefined;
-    if (!bulletRule?.friendly || !asteroidRule) return;
+    if (!bulletRule || !asteroidRule) return;
     bullet.destroy();
-    this.destroyAsteroid(asteroid, asteroidRule, true);
+    // Only the player's bullets score; UFO bullets just break the asteroid.
+    this.destroyAsteroid(asteroid, asteroidRule, bulletRule.friendly);
   }
 
   private onShipAsteroid(asteroidObj: Phaser.Types.Physics.Arcade.GameObjectWithBody): void {
