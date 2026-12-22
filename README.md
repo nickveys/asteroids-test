@@ -1,9 +1,6 @@
 # Asteroids
 
 A small asteroids-style arcade game built with Phaser 4, TypeScript, and Vite.
-Sprites use free art packs from itch.io (see [ATTRIBUTION.md](ATTRIBUTION.md)
-for licences and credit); sound is synthesized with WebAudio, so there are no
-audio files to ship.
 
 ## Run it
 
