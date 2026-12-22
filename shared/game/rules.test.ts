@@ -1,18 +1,26 @@
 import { describe, expect, it } from 'vitest';
 import {
+  asteroidsInBlastRadius,
+  bulletAnglesDeg,
+  bulletLifeMs,
   circlesCollide,
+  consumeBomb,
   consumeShieldLayer,
   crossedCowTrigger,
   fireCooldownMs,
   initialGameState,
   makeAsteroid,
+  makeBomb,
   makeBullet,
+  pickupBomb,
+  pickupRapidFire,
+  rapidFireLevel,
   splitAsteroid,
   scoreForAsteroid,
   ufoAllowed,
   wrapPosition,
 } from './rules.js';
-import { ASTEROID, WORLD, asteroidCountForLevel, asteroidSpeedFactorForLevel } from './constants.js';
+import { ASTEROID, BOMB, BULLET, POWERUP, WORLD, asteroidCountForLevel, asteroidSpeedFactorForLevel } from './constants.js';
 import { vec } from './vec.js';
 
 describe('wrapPosition', () => {
@@ -75,7 +83,68 @@ describe('levels, UFO gating, and cooldowns', () => {
     expect(ufoAllowed(2)).toBe(true);
   });
   it('rapid fire shortens the fire cooldown', () => {
-    expect(fireCooldownMs(true)).toBeLessThan(fireCooldownMs(false));
+    expect(fireCooldownMs(1)).toBeLessThan(fireCooldownMs(0));
+    expect(fireCooldownMs(3)).toBe(fireCooldownMs(1));
+  });
+});
+
+describe('stacked rapid fire', () => {
+  it('starts with no stacks, no bombs', () => {
+    const state = initialGameState(0);
+    expect(state.rapidFireExpiresAtMs).toEqual([]);
+    expect(state.bombs).toBe(0);
+    expect(rapidFireLevel(state, 0)).toBe(0);
+  });
+
+  it('stacks up to three, each with its own expiry', () => {
+    const state = initialGameState(0);
+    pickupRapidFire(state, 0);
+    pickupRapidFire(state, 100);
+    pickupRapidFire(state, 200);
+    pickupRapidFire(state, 300); // over the cap: ignored
+    expect(state.rapidFireExpiresAtMs).toEqual([POWERUP.RAPID_FIRE_DURATION_MS, 100 + POWERUP.RAPID_FIRE_DURATION_MS, 200 + POWERUP.RAPID_FIRE_DURATION_MS]);
+    expect(rapidFireLevel(state, 250)).toBe(3);
+    expect(rapidFireLevel(state, POWERUP.RAPID_FIRE_DURATION_MS + 50)).toBe(2);
+  });
+
+  it('widens the spread and lengthens bullets per stack', () => {
+    expect(bulletAnglesDeg(0)).toEqual([0]);
+    expect(bulletAnglesDeg(1)).toEqual([-8, 8]);
+    expect(bulletAnglesDeg(2)).toEqual([-10, 0, 10]);
+    expect(bulletAnglesDeg(3)).toEqual([-16, -8, 0, 8, 16]);
+    expect(bulletAnglesDeg(99)).toEqual(bulletAnglesDeg(3));
+    expect(bulletLifeMs(0)).toBe(BULLET.LIFE_MS);
+    expect(bulletLifeMs(1)).toBe(BULLET.LIFE_MS + 300);
+    expect(bulletLifeMs(3)).toBe(BULLET.LIFE_MS + 900);
+  });
+});
+
+describe('bombs', () => {
+  it('carries up to three bombs and refuses to spend one at zero', () => {
+    const state = initialGameState(0);
+    pickupBomb(state); pickupBomb(state); pickupBomb(state); pickupBomb(state);
+    expect(state.bombs).toBe(POWERUP.MAX_BOMBS);
+    expect(consumeBomb(state)).toBe(true);
+    expect(state.bombs).toBe(2);
+    state.bombs = 0;
+    expect(consumeBomb(state)).toBe(false);
+    expect(state.bombs).toBe(0);
+  });
+
+  it('fires bombs forward with the bomb speed and 5 second life', () => {
+    const bomb = makeBomb(1, vec(100, 100), 0);
+    expect(bomb.position.y).toBeLessThan(100);
+    expect(bomb.velocity.y).toBe(-BOMB.SPEED);
+    expect(bomb.lifeMs).toBe(BOMB.LIFE_MS);
+    expect(BOMB.LIFE_MS).toBe(5000);
+    expect(BOMB.BLAST_RADIUS).toBe(WORLD.HEIGHT / 4);
+  });
+
+  it('selects asteroids touching the blast, not those beyond it', () => {
+    const inside = makeAsteroid(1, 'small', vec(100, 0), vec(), 7, false);
+    const edge = makeAsteroid(2, 'large', vec(BOMB.BLAST_RADIUS + ASTEROID.SIZES.large.radius, 0), vec(), 7, false);
+    const outside = makeAsteroid(3, 'large', vec(BOMB.BLAST_RADIUS + ASTEROID.SIZES.large.radius + 1, 0), vec(), 7, false);
+    expect(asteroidsInBlastRadius([inside, edge, outside], vec(0, 0), BOMB.BLAST_RADIUS).map((a) => a.id)).toEqual([1, 2]);
   });
 });
 

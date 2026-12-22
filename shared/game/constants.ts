@@ -29,6 +29,8 @@ export const SHIP = {
   ROTATION_SPEED: 6.5, // rad/s
   FIRE_COOLDOWN_MS: 220,
   RAPID_FIRE_COOLDOWN_MS: 90,
+  // Spread angles (degrees off the ship heading) per rapid-fire stack level, index 0 = no stacks.
+  RAPID_FIRE_SPREAD_DEG: [[0], [-8, 8], [-10, 0, 10], [-16, -8, 0, 8, 16]] as const,
   INVULNERABLE_MS: 2500,
   BODY_DAMPING: 0.15, // velocity fraction lost per second (gentle drag)
   BLINK_MS: 100, // invulnerability blink interval
@@ -38,6 +40,16 @@ export const BULLET = {
   RADIUS: 4,
   SPEED: 520, // px/s
   LIFE_MS: 900,
+  RAPID_FIRE_LIFE_BONUS_MS: 300, // extra bullet life per rapid-fire stack
+  SPAWN_OFFSET: 20, // px from the ship nose
+} as const;
+
+export const BOMB = {
+  RADIUS: 10,
+  SPEED: 380, // px/s
+  LIFE_MS: 5000, // unhit bombs detonate in place wherever they are after this long
+  BLAST_RADIUS: WORLD.HEIGHT / 4, // 180 px, 1/4 of the screen height
+  EXPLOSION_MS: 350, // how long the visible blast ring expands and fades
   SPAWN_OFFSET: 20, // px from the ship nose
 } as const;
 
@@ -64,6 +76,8 @@ export const POWERUP = {
   MAX_SHIELD_LAYERS: 3,
   SHIELD_RING_GAP: 6, // px between stacked shield rings
   RAPID_FIRE_DURATION_MS: 12_000,
+  MAX_RAPID_FIRE_STACKS: 3,
+  MAX_BOMBS: 3,
   BLINK_INTERVAL_MS: 150,
   BLINK_THRESHOLD_MS: 2000,
 } as const;
@@ -97,6 +111,7 @@ export type AsteroidSize = keyof typeof ASTEROID.SIZES;
 
 export const PARTICLE = {
   BURST: 18,
+  BOMB_BURST: 48,
   THRUST_SPEED_MIN: 60, // px/s
   THRUST_SPEED_MAX: 160, // px/s
   THRUST_SPREAD_DEG: 18, // half-angle of the exhaust cone behind the ship
@@ -122,6 +137,7 @@ export const AUDIO = {
     EXPLOSION: { durationMs: 320, volume: 0.2 },
     BIG_EXPLOSION: { durationMs: 500, volume: 0.26 },
     BIG_EXPLOSION_TONE: { fromHz: 160, toHz: 40, durationMs: 420, volume: 0.12 },
+    BOMB_EXPLOSION: { fromHz: 120, toHz: 32, durationMs: 600, volume: 0.24 },
     HIT: { fromHz: 300, toHz: 60, durationMs: 240, volume: 0.16 },
     POWERUP_NOTES: [
       { fromHz: 523, toHz: 523, durationMs: 90, volume: 0.1, delayMs: 0 },
@@ -153,6 +169,7 @@ export const TEXTURE = {
   BULLET_WIDTH: 12,
   BULLET_HEIGHT: 24,
   POWERUP: 36,
+  BOMB: 36,
   PARTICLE: 16,
   COW_WIDTH: 40,
   COW_HEIGHT: 28,
@@ -167,6 +184,7 @@ export const COLOR = {
   SHIELD: 0x34d399,
   LIFE: 0xf87171,
   RAPID_FIRE: 0x60a5fa,
+  BOMB: 0xfb923c,
 } as const;
 
 // Pocket Circuit bitmap font (nick080989), loaded in BootScene.preload.
@@ -192,6 +210,7 @@ export const HUD = {
   MARGIN: 16,
   LIVES_START_X: 420,
   LIVES_SPACING: 28,
+  BOMBS_X: 260,
   LEVEL_X: 620,
   PAUSE_HINT_X: 760,
   LIVES_PREFIX: 'LIVES ',

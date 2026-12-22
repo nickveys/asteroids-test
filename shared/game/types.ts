@@ -22,7 +22,11 @@ export interface Bullet extends Entity {
   friendly: boolean;
 }
 
-export type PowerUpKind = 'shield' | 'life' | 'rapid-fire';
+export interface Bomb extends Entity {
+  lifeMs: number;
+}
+
+export type PowerUpKind = 'shield' | 'life' | 'rapid-fire' | 'bomb';
 
 export interface PowerUp extends Entity {
   kind: PowerUpKind;
@@ -35,7 +39,9 @@ export interface GameState {
   lives: number;
   // One expiry timestamp per shield layer, each set when that layer was picked up.
   shieldExpiresAtMs: number[];
-  rapidFireUntilMs: number;
+  // One expiry timestamp per rapid-fire stack, each set when that stack was picked up.
+  rapidFireExpiresAtMs: number[];
+  bombs: number;
   asteroidsDestroyedThisLevel: number;
   ufoSeenThisLevel: boolean;
   nextUfoAtMs: number;

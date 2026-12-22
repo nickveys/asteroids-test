@@ -117,6 +117,7 @@ export const sfx = {
   laser: () => tone('square', AUDIO.SFX.LASER),
   explosion: () => noiseBurst(AUDIO.SFX.EXPLOSION.durationMs, AUDIO.SFX.EXPLOSION.volume),
   bigExplosion: () => { noiseBurst(AUDIO.SFX.BIG_EXPLOSION.durationMs, AUDIO.SFX.BIG_EXPLOSION.volume); tone('sawtooth', AUDIO.SFX.BIG_EXPLOSION_TONE); },
+  bombExplosion: () => { noiseBurst(AUDIO.SFX.BOMB_EXPLOSION.durationMs, AUDIO.SFX.BOMB_EXPLOSION.volume); tone('sawtooth', AUDIO.SFX.BOMB_EXPLOSION); },
   hit: () => tone('sawtooth', AUDIO.SFX.HIT),
   powerup: () => { for (const note of AUDIO.SFX.POWERUP_NOTES) tone('square', note); },
   waveClear: () => { for (const note of AUDIO.SFX.WAVE_CLEAR_NOTES) tone('square', note); },

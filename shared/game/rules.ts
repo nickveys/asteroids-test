@@ -1,13 +1,15 @@
 import {
   ASTEROID,
+  BOMB,
   BULLET,
   GAME,
+  POWERUP,
   SHIP,
   UFO,
   WORLD,
   type AsteroidSize,
 } from './constants.js';
-import type { Asteroid, Bullet, GameState } from './types.js';
+import type { Asteroid, Bomb, Bullet, GameState } from './types.js';
 import { add, distance, normalize, rotate, scale, vec, type Vec } from './vec.js';
 
 /** Wrap a position into the world rectangle (toroidal field). */
@@ -28,6 +30,32 @@ export function consumeShieldLayer(state: GameState, nowMs: number): boolean {
   state.shieldExpiresAtMs = state.shieldExpiresAtMs.filter((expiry) => expiry > nowMs);
   if (state.shieldExpiresAtMs.length === 0) return false;
   state.shieldExpiresAtMs.shift();
+  return true;
+}
+
+/** Drop expired rapid-fire stacks; return how many stacks are still active (0-3). */
+export function rapidFireLevel(state: GameState, nowMs: number): number {
+  state.rapidFireExpiresAtMs = state.rapidFireExpiresAtMs.filter((expiry) => expiry > nowMs);
+  return Math.min(state.rapidFireExpiresAtMs.length, POWERUP.MAX_RAPID_FIRE_STACKS);
+}
+
+/** Add one rapid-fire stack if below the cap; each stack expires RAPID_FIRE_DURATION_MS after pickup. */
+export function pickupRapidFire(state: GameState, nowMs: number): void {
+  state.rapidFireExpiresAtMs = state.rapidFireExpiresAtMs.filter((expiry) => expiry > nowMs);
+  if (state.rapidFireExpiresAtMs.length < POWERUP.MAX_RAPID_FIRE_STACKS) {
+    state.rapidFireExpiresAtMs.push(nowMs + POWERUP.RAPID_FIRE_DURATION_MS);
+  }
+}
+
+/** Add one bomb if below the cap. */
+export function pickupBomb(state: GameState): void {
+  if (state.bombs < POWERUP.MAX_BOMBS) state.bombs++;
+}
+
+/** Spend one bomb. Returns false when none are carried. */
+export function consumeBomb(state: GameState): boolean {
+  if (state.bombs <= 0) return false;
+  state.bombs--;
   return true;
 }
 
@@ -90,20 +118,47 @@ export function scoreForAsteroid(size: AsteroidSize): number {
   return ASTEROID.SIZES[size].score;
 }
 
-export function fireCooldownMs(rapidFireActive: boolean): number {
-  return rapidFireActive ? SHIP.RAPID_FIRE_COOLDOWN_MS : SHIP.FIRE_COOLDOWN_MS;
+export function fireCooldownMs(rapidFireLevel: number): number {
+  return rapidFireLevel > 0 ? SHIP.RAPID_FIRE_COOLDOWN_MS : SHIP.FIRE_COOLDOWN_MS;
 }
 
-export function makeBullet(id: number, from: Vec, angle: number, friendly: boolean): Bullet {
+/** Bullet lifetime at a rapid-fire stack level: +300 ms per stack. */
+export function bulletLifeMs(rapidFireLevel: number): number {
+  return BULLET.LIFE_MS + Math.max(0, rapidFireLevel) * BULLET.RAPID_FIRE_LIFE_BONUS_MS;
+}
+
+/** Bullet spread angles (degrees off the ship heading) at a rapid-fire stack level. */
+export function bulletAnglesDeg(rapidFireLevel: number): readonly number[] {
+  const level = Math.max(0, Math.min(rapidFireLevel, SHIP.RAPID_FIRE_SPREAD_DEG.length - 1));
+  return SHIP.RAPID_FIRE_SPREAD_DEG[level]!;
+}
+
+export function makeBullet(id: number, from: Vec, angle: number, friendly: boolean, lifeMs = bulletLifeMs(0)): Bullet {
   const direction = vec(Math.sin(angle), -Math.cos(angle));
   return {
     id,
     position: add(from, scale(direction, BULLET.SPAWN_OFFSET)),
     velocity: scale(direction, BULLET.SPEED),
     radius: BULLET.RADIUS,
-    lifeMs: BULLET.LIFE_MS,
+    lifeMs,
     friendly,
   };
+}
+
+export function makeBomb(id: number, from: Vec, angle: number): Bomb {
+  const direction = vec(Math.sin(angle), -Math.cos(angle));
+  return {
+    id,
+    position: add(from, scale(direction, BOMB.SPAWN_OFFSET)),
+    velocity: scale(direction, BOMB.SPEED),
+    radius: BOMB.RADIUS,
+    lifeMs: BOMB.LIFE_MS,
+  };
+}
+
+/** Asteroids whose circle touches the blast (centre distance <= blast radius + asteroid radius). */
+export function asteroidsInBlastRadius(asteroids: readonly Asteroid[], center: Vec, radius: number): Asteroid[] {
+  return asteroids.filter((asteroid) => distance(center, asteroid.position) <= radius + asteroid.radius);
 }
 
 export function initialGameState(nowMs: number): GameState {
@@ -112,7 +167,8 @@ export function initialGameState(nowMs: number): GameState {
     score: 0,
     lives: GAME.STARTING_LIVES,
     shieldExpiresAtMs: [],
-    rapidFireUntilMs: 0,
+    rapidFireExpiresAtMs: [],
+    bombs: 0,
     asteroidsDestroyedThisLevel: 0,
     ufoSeenThisLevel: false,
     nextUfoAtMs: nowMs + nextUfoDelayMs(),
