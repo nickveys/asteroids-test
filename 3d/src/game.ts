@@ -114,14 +114,21 @@ export class Game3D {
     this.state = initialGameState(performance.now());
     this.shipAlive = true;
     this.waveTransitioning = false;
-    this.ufo = null;
-    this.cow = null;
     this.hud.hideCowBubble();
     this.nextEntityId = 1;
     this.timers = [];
+    for (const entry of this.asteroids.values()) this.world.scene.remove(entry.group);
     this.asteroids.clear();
+    for (const entry of this.bullets) this.world.scene.remove(entry.mesh);
     this.bullets = [];
+    for (const entry of this.powerups) this.world.scene.remove(entry.group);
     this.powerups = [];
+    this.removeUfo();
+    this.ufo = null;
+    if (this.cow) {
+      this.world.scene.remove(this.cow.group);
+      this.cow = null;
+    }
     this.shipVelocity = vec();
     this.shipAngle = 0;
     this.ship.visible = true;
@@ -145,6 +152,7 @@ export class Game3D {
     this.runTimers(time);
     if (this.shipAlive) this.updateShip(time, delta);
     this.updateAsteroids(time, delta);
+    this.checkShipAsteroids(time);
     this.updateBullets(time, delta);
     this.updatePowerUps(time, deltaMs);
     this.checkShipPowerUps();
@@ -204,8 +212,9 @@ export class Game3D {
     const dragFactor = 1 - SHIP.BODY_DAMPING * delta * 10;
     this.shipVelocity.x *= dragFactor;
     this.shipVelocity.y *= dragFactor;
+    // shipVelocity is world-space (y down); scene y is flipped.
     this.ship.position.x += this.shipVelocity.x * delta;
-    this.ship.position.y += this.shipVelocity.y * delta;
+    this.ship.position.y -= this.shipVelocity.y * delta;
     const worldPos = vec(this.ship.position.x + WORLD.WIDTH / 2, WORLD.HEIGHT / 2 - this.ship.position.y);
     if (worldPos.x < -SHIP.RADIUS || worldPos.x > WORLD.WIDTH + SHIP.RADIUS
       || worldPos.y < -SHIP.RADIUS || worldPos.y > WORLD.HEIGHT + SHIP.RADIUS) {
@@ -293,6 +302,18 @@ export class Game3D {
           this.destroyAsteroid(asteroid, bullet.rule.friendly);
           break;
         }
+      }
+    }
+  }
+
+  private checkShipAsteroids(time: number): void {
+    if (!this.shipAlive || time < this.invulnerableUntilMs) return;
+    const shipWorld = vec(this.ship.position.x + WORLD.WIDTH / 2, WORLD.HEIGHT / 2 - this.ship.position.y);
+    for (const asteroid of [...this.asteroids.values()]) {
+      if (circlesCollide({ position: shipWorld, radius: SHIP.RADIUS }, asteroid.rule)) {
+        this.destroyAsteroid(asteroid, false);
+        this.hitShip();
+        break;
       }
     }
   }
