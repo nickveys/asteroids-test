@@ -17,7 +17,9 @@ export const THREE3D = {
   ASTEROID_BEVEL: 1.5,
   ASTEROID_WOBBLE_AMPLITUDE: 0.12, // rad of x/y tilt while tumbling
   BULLET_Z: 2,
+  BOMB_Z: 2,
   POWERUP_Z: 4,
+  EXPLOSION_RING_Z: 3,
   POWERUP_BOB_AMPLITUDE: 3, // px
   UFO_BOB_AMPLITUDE: 4, // px
   UFO_TILT: 0.08, // rad, leaning into travel direction

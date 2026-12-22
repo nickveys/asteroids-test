@@ -2,29 +2,32 @@ import * as THREE from 'three';
 import { sfx, startThruster, stopThruster, toggleMuted } from '../../shared/audio.js';
 import { KonamiMatcher, normalizeGameKey } from '../../shared/eastereggs.js';
 import {
-  ASTEROID, COW, GAME, PARTICLE, POWERUP, SHIP, TIME, UFO, WAVE, WORLD,
+  ASTEROID, BOMB, COW, GAME, PARTICLE, POWERUP, SHIP, TIME, UFO, WAVE, WORLD,
   asteroidCountForLevel, asteroidSpeedFactorForLevel,
 } from '../../shared/game/constants.js';
 import {
-  circlesCollide, consumeShieldLayer, crossedCowTrigger, fireCooldownMs, initialGameState,
-  makeAsteroid, makeBullet, nextUfoDelayMs, scoreForAsteroid, splitAsteroid, ufoAllowed,
+  asteroidsInBlastRadius, bulletAnglesDeg, bulletLifeMs, circlesCollide, consumeBomb,
+  consumeShieldLayer, crossedCowTrigger, fireCooldownMs, initialGameState,
+  makeAsteroid, makeBomb, makeBullet, nextUfoDelayMs, pickupBomb, pickupRapidFire,
+  rapidFireLevel, scoreForAsteroid, splitAsteroid, ufoAllowed,
   ufoScore, waveClearBonus, wrapPosition,
 } from '../../shared/game/rules.js';
-import type { Asteroid, Bullet, GameState, PowerUp, PowerUpKind } from '../../shared/game/types.js';
+import type { Asteroid, Bomb, Bullet, GameState, PowerUp, PowerUpKind } from '../../shared/game/types.js';
 import { vec, type Vec } from '../../shared/game/vec.js';
 import { THREE3D } from './constants.js';
 import { Hud } from './hud.js';
 import {
-  ParticleSystem, createAsteroid, createBullet, createCow, createPowerUp, createShieldRings,
-  createShip, createUfo, setFlameVisible, setShipGolden,
+  ParticleSystem, createAsteroid, createBomb, createBullet, createCow, createExplosionRing,
+  createPowerUp, createShieldRings, createShip, createUfo, setFlameVisible, setShipGolden,
 } from './models.js';
 import { createWorld, scrollBackground, type World3D } from './renderer.js';
 import { worldToScene } from './transform.js';
 
-const POWERUP_KINDS: PowerUpKind[] = ['shield', 'life', 'rapid-fire'];
+const POWERUP_KINDS: PowerUpKind[] = ['shield', 'life', 'rapid-fire', 'bomb'];
 type Phase = 'title' | 'playing' | 'gameover';
 
 interface BulletEntry { mesh: THREE.Mesh; rule: Bullet }
+interface BombEntry { mesh: THREE.Mesh; rule: Bomb }
 interface PowerUpEntry { group: THREE.Group; rule: PowerUp }
 interface AsteroidEntry { group: THREE.Group; rule: Asteroid; phase: number }
 
@@ -42,6 +45,9 @@ export class Game3D {
   private golden = false;
   private asteroids = new Map<number, AsteroidEntry>();
   private bullets: BulletEntry[] = [];
+  private bombs: BombEntry[] = [];
+  private readonly explosionRing: THREE.Mesh;
+  private explosionStartedAtMs = -Infinity;
   private powerups: PowerUpEntry[] = [];
   private ufo: { group: THREE.Group; direction: number; nextFireAtMs: number } | null = null;
   private cow: { group: THREE.Group; expiresAtMs: number } | null = null;
@@ -66,6 +72,8 @@ export class Game3D {
     this.world.scene.add(this.ship);
     this.shieldRings = createShieldRings();
     for (const ring of this.shieldRings) this.world.scene.add(ring);
+    this.explosionRing = createExplosionRing(BOMB.BLAST_RADIUS);
+    this.world.scene.add(this.explosionRing);
     this.bindInput();
     this.hud.showTitle(false);
   }
@@ -93,7 +101,8 @@ export class Game3D {
       else if (this.phase === 'playing' && event.code === 'KeyP') this.togglePause();
       else if (this.phase === 'playing' && event.code === 'KeyM') {
         this.hud.setPauseHint(toggleMuted() ? 'MUTED' : 'P pause - M mute');
-      } else if (this.phase === 'gameover') this.handleGameOverKey(event.key);
+      } else if (this.phase === 'playing' && event.key === 'Enter') this.fireBomb();
+      else if (this.phase === 'gameover') this.handleGameOverKey(event.key);
     });
     window.addEventListener('keyup', (event) => this.keys.delete(event.code));
     window.addEventListener('blur', () => this.keys.clear());
@@ -121,6 +130,9 @@ export class Game3D {
     this.asteroids.clear();
     for (const entry of this.bullets) this.world.scene.remove(entry.mesh);
     this.bullets = [];
+    for (const bomb of this.bombs) this.world.scene.remove(bomb.mesh);
+    this.bombs = [];
+    this.explosionRing.visible = false;
     for (const entry of this.powerups) this.world.scene.remove(entry.group);
     this.powerups = [];
     this.removeUfo();
@@ -154,6 +166,8 @@ export class Game3D {
     this.updateAsteroids(time, delta);
     this.checkShipAsteroids(time);
     this.updateBullets(time, delta);
+    this.updateBombs(delta);
+    this.updateExplosionRing(time);
     this.updatePowerUps(time, deltaMs);
     this.checkShipPowerUps();
     this.updateUfo(time, delta);
@@ -223,9 +237,10 @@ export class Game3D {
       this.ship.position.x = scene.x;
       this.ship.position.y = scene.y;
     }
-    if (this.keys.has('Space') && time - this.lastFiredAtMs >= fireCooldownMs(this.state.rapidFireUntilMs > time)) {
+    const rapidLevel = rapidFireLevel(this.state, time);
+    if (this.keys.has('Space') && time - this.lastFiredAtMs >= fireCooldownMs(rapidLevel)) {
       this.lastFiredAtMs = time;
-      this.fireBullet(true);
+      this.fireBullet(true, rapidLevel);
     }
     if (time < this.invulnerableUntilMs) {
       if (time - this.lastBlinkAtMs > SHIP.BLINK_MS) {
@@ -235,16 +250,108 @@ export class Game3D {
     } else if (!this.ship.visible) this.ship.visible = true;
   }
 
-  private fireBullet(friendly: boolean): void {
+  private fireBullet(friendly: boolean, rapidLevel = 0): void {
     const origin = vec(this.ship.position.x + WORLD.WIDTH / 2, WORLD.HEIGHT / 2 - this.ship.position.y);
-    const rule = makeBullet(this.nextEntityId++, origin, this.shipAngle, friendly);
-    const mesh = createBullet(friendly);
-    const scene = worldToScene(rule.position);
-    mesh.position.set(scene.x, scene.y, THREE3D.BULLET_Z);
-    mesh.rotation.z = -this.shipAngle;
-    this.world.scene.add(mesh);
-    this.bullets.push({ mesh, rule });
+    const angles = friendly ? bulletAnglesDeg(rapidLevel) : [0];
+    for (const spreadDeg of angles) {
+      const heading = this.shipAngle + (spreadDeg * Math.PI) / 180;
+      const rule = makeBullet(this.nextEntityId++, origin, heading, friendly, bulletLifeMs(rapidLevel));
+      const mesh = createBullet(friendly);
+      const scene = worldToScene(rule.position);
+      mesh.position.set(scene.x, scene.y, THREE3D.BULLET_Z);
+      mesh.rotation.z = -heading;
+      this.world.scene.add(mesh);
+      this.bullets.push({ mesh, rule });
+    }
     if (friendly) sfx.laser();
+  }
+
+  private fireBomb(): void {
+    if (!this.shipAlive || !consumeBomb(this.state)) return;
+    const origin = vec(this.ship.position.x + WORLD.WIDTH / 2, WORLD.HEIGHT / 2 - this.ship.position.y);
+    const rule = makeBomb(this.nextEntityId++, origin, this.shipAngle);
+    const mesh = createBomb();
+    const scene = worldToScene(rule.position);
+    mesh.position.set(scene.x, scene.y, THREE3D.BOMB_Z);
+    this.world.scene.add(mesh);
+    this.bombs.push({ mesh, rule });
+    this.updateHud();
+  }
+
+  private updateBombs(delta: number): void {
+    for (let i = this.bombs.length - 1; i >= 0; i--) {
+      const entry = this.bombs[i];
+      if (!entry) continue;
+      entry.rule.lifeMs -= delta * TIME.MS_PER_SECOND;
+      if (entry.rule.lifeMs <= 0) {
+        const position = entry.rule.position;
+        this.removeBomb(i);
+        this.detonateBomb(position);
+        continue;
+      }
+      entry.rule.position = wrapPosition(vec(
+        entry.rule.position.x + entry.rule.velocity.x * delta,
+        entry.rule.position.y + entry.rule.velocity.y * delta,
+      ));
+      const scene = worldToScene(entry.rule.position);
+      entry.mesh.position.set(scene.x, scene.y, THREE3D.BOMB_Z);
+      if (this.ufo && circlesCollide(
+        { position: entry.rule.position, radius: entry.rule.radius },
+        { position: vec(this.ufo.group.position.x + WORLD.WIDTH / 2, WORLD.HEIGHT / 2 - this.ufo.group.position.y), radius: UFO.RADIUS },
+      )) {
+        const position = entry.rule.position;
+        this.removeBomb(i);
+        this.detonateBomb(position);
+        continue;
+      }
+      const hit = [...this.asteroids.values()].find((asteroid) =>
+        circlesCollide({ position: entry.rule.position, radius: entry.rule.radius }, asteroid.rule));
+      if (hit) {
+        const position = entry.rule.position;
+        this.removeBomb(i);
+        this.detonateBomb(position);
+      }
+    }
+  }
+
+  private removeBomb(index: number): void {
+    const [entry] = this.bombs.splice(index, 1);
+    if (entry) this.world.scene.remove(entry.mesh);
+  }
+
+  private detonateBomb(worldPosition: Vec): void {
+    const scene = worldToScene(worldPosition);
+    this.explosionRing.position.set(scene.x, scene.y, THREE3D.EXPLOSION_RING_Z);
+    this.explosionRing.scale.setScalar(0.001);
+    (this.explosionRing.material as THREE.MeshBasicMaterial).opacity = 1;
+    this.explosionRing.visible = true;
+    this.explosionStartedAtMs = performance.now();
+    this.particles.explode(scene.x, scene.y, PARTICLE.BOMB_BURST, 60, 320, 500);
+    sfx.bombExplosion();
+    if (this.ufo && Math.hypot(this.ufo.group.position.x + WORLD.WIDTH / 2 - worldPosition.x,
+      WORLD.HEIGHT / 2 - this.ufo.group.position.y - worldPosition.y) <= BOMB.BLAST_RADIUS + UFO.RADIUS) {
+      this.destroyUfo();
+    }
+    // Re-scan after each pass: split children spawned inside the blast are destroyed too.
+    while (this.asteroids.size > 0) {
+      const victims = asteroidsInBlastRadius([...this.asteroids.values()].map((entry) => entry.rule), worldPosition, BOMB.BLAST_RADIUS);
+      if (victims.length === 0) break;
+      for (const victim of victims) {
+        const entry = this.asteroids.get(victim.id);
+        if (entry) this.destroyAsteroid(entry, true);
+      }
+    }
+  }
+
+  private updateExplosionRing(time: number): void {
+    if (!this.explosionRing.visible) return;
+    const progress = (time - this.explosionStartedAtMs) / BOMB.EXPLOSION_MS;
+    if (progress >= 1) {
+      this.explosionRing.visible = false;
+      return;
+    }
+    this.explosionRing.scale.setScalar(Math.max(0.001, progress * BOMB.BLAST_RADIUS));
+    (this.explosionRing.material as THREE.MeshBasicMaterial).opacity = 1 - progress;
   }
 
   private updateAsteroids(time: number, delta: number): void {
@@ -456,7 +563,9 @@ export class Game3D {
         this.state.shieldExpiresAtMs.push(now + POWERUP.SHIELD_DURATION_MS);
       }
     } else if (entry.rule.kind === 'rapid-fire') {
-      this.state.rapidFireUntilMs = performance.now() + POWERUP.RAPID_FIRE_DURATION_MS;
+      pickupRapidFire(this.state, performance.now());
+    } else if (entry.rule.kind === 'bomb') {
+      pickupBomb(this.state);
     } else {
       this.state.lives = Math.min(this.state.lives + 1, 9);
     }
@@ -569,7 +678,7 @@ export class Game3D {
   }
 
   private updateHud(): void {
-    this.hud.setHud(this.state.score, this.state.level, this.state.lives);
+    this.hud.setHud(this.state.score, this.state.level, this.state.lives, this.state.bombs);
   }
 
   private togglePause(): void {

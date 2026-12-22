@@ -144,8 +144,21 @@ export function createBullet(friendly: boolean): THREE.Mesh {
   return mesh;
 }
 
-export function createPowerUp(kind: 'shield' | 'life' | 'rapid-fire'): THREE.Group {
+export function createPowerUp(kind: 'shield' | 'life' | 'rapid-fire' | 'bomb'): THREE.Group {
   const group = new THREE.Group();
+  if (kind === 'bomb') {
+    const body = new THREE.Mesh(
+      new THREE.SphereGeometry(12, 16, 12),
+      new THREE.MeshStandardMaterial({ color: 0x1f2937, roughness: 0.5, metalness: 0.4 }),
+    );
+    const band = new THREE.Mesh(
+      new THREE.TorusGeometry(12, 1.6, 8, 24),
+      new THREE.MeshStandardMaterial({ color: COLOR.BOMB, emissive: COLOR.BOMB, emissiveIntensity: 1.1 }),
+    );
+    band.rotation.x = Math.PI / 2;
+    group.add(body, band);
+    return group;
+  }
   let gem: THREE.Mesh;
   if (kind === 'shield') {
     gem = new THREE.Mesh(
@@ -166,6 +179,28 @@ export function createPowerUp(kind: 'shield' | 'life' | 'rapid-fire'): THREE.Gro
   }
   group.add(gem);
   return group;
+}
+
+export function createBomb(): THREE.Mesh {
+  const mesh = new THREE.Mesh(
+    new THREE.SphereGeometry(10, 16, 12),
+    new THREE.MeshStandardMaterial({ color: 0x1f2937, emissive: COLOR.BOMB, emissiveIntensity: 0.5, roughness: 0.5, metalness: 0.4 }),
+  );
+  return mesh;
+}
+
+/** Blast ring that expands to the full blast radius and fades; caller animates scale/opacity. */
+export function createExplosionRing(radius: number): THREE.Mesh {
+  const ring = new THREE.Mesh(
+    new THREE.RingGeometry(0.92, 1, 48),
+    new THREE.MeshBasicMaterial({
+      color: COLOR.BOMB, transparent: true, opacity: 1,
+      side: THREE.DoubleSide, depthWrite: false,
+    }),
+  );
+  ring.scale.setScalar(radius);
+  ring.visible = false;
+  return ring;
 }
 
 export function createShieldRings(): THREE.Object3D[] {

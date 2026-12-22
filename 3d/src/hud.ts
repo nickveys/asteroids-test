@@ -9,6 +9,7 @@ export class Hud {
   private scoreEl!: HTMLElement;
   private levelEl!: HTMLElement;
   private livesEl!: HTMLElement;
+  private bombsEl!: HTMLElement;
   private pauseEl!: HTMLElement;
   private overlay: HTMLElement | null = null;
   private bannerEl: HTMLElement | null = null;
@@ -27,6 +28,7 @@ export class Hud {
         display: flex; gap: 2rem; align-items: baseline; font-size: 24px; }
       #hud-3d .hud-top .level { color: #fbbf24; margin-left: auto; }
       #hud-3d .hud-top .lives { color: #fb7185; }
+      #hud-3d .hud-top .bombs { color: #fb923c; }
       #hud-3d .hud-top .pause { font-size: 12px; color: #6b7280; }
       #hud-3d .overlay { position: absolute; inset: 0; display: flex; flex-direction: column;
         align-items: center; justify-content: center; gap: 1rem; text-align: center;
@@ -54,19 +56,22 @@ export class Hud {
     this.scoreEl = document.createElement('span');
     this.livesEl = document.createElement('span');
     this.livesEl.className = 'lives';
+    this.bombsEl = document.createElement('span');
+    this.bombsEl.className = 'bombs';
     this.levelEl = document.createElement('span');
     this.levelEl.className = 'level';
     this.pauseEl = document.createElement('span');
     this.pauseEl.className = 'pause';
     this.pauseEl.textContent = 'P pause - M mute';
-    top.append(this.scoreEl, this.livesEl, this.levelEl, this.pauseEl);
+    top.append(this.scoreEl, this.livesEl, this.bombsEl, this.levelEl, this.pauseEl);
     this.root.appendChild(top);
   }
 
-  setHud(score: number, level: number, lives: number): void {
+  setHud(score: number, level: number, lives: number, bombs: number): void {
     this.scoreEl.textContent = `SCORE ${score.toLocaleString()}`;
     this.levelEl.textContent = `LEVEL ${level}`;
     this.livesEl.textContent = `LIVES ${'♥'.repeat(Math.max(0, lives))}`;
+    this.bombsEl.textContent = `BOMBS ${'💣'.repeat(Math.max(0, bombs))}`;
   }
 
   setPauseHint(text: string): void {
@@ -108,7 +113,7 @@ export class Hud {
     const title = document.createElement('h1');
     title.textContent = 'ASTEROIDS 3D';
     const instructions = document.createElement('p');
-    instructions.textContent = '<- -> / A D ........ rotate ship\nUP / W ............ thrust\nSPACE ............ fire\nP ................ pause\nM ................ mute';
+    instructions.textContent = '<- -> / A D ........ rotate ship\nUP / W ............ thrust\nSPACE ............ fire\nENTER ............ bomb\nP ................ pause\nM ................ mute';
     instructions.style.whiteSpace = 'pre';
     const best = bestScore(KEY);
     const prompt = document.createElement('p');
