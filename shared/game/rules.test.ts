@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   circlesCollide,
+  consumeShieldLayer,
   crossedCowTrigger,
   fireCooldownMs,
+  initialGameState,
   makeAsteroid,
   makeBullet,
   splitAsteroid,
@@ -88,5 +90,34 @@ describe('bullets and easter-egg trigger', () => {
     expect(crossedCowTrigger(1300, 1337)).toBe(true);
     expect(crossedCowTrigger(1337, 1400)).toBe(false);
     expect(crossedCowTrigger(100, 200)).toBe(false);
+  });
+});
+
+describe('consumeShieldLayer', () => {
+  const withShields = (expiries: number[]) => {
+    const state = initialGameState(0);
+    state.shieldExpiresAtMs = expiries;
+    return state;
+  };
+
+  it('absorbs a hit and consumes the oldest active layer', () => {
+    const state = withShields([1_000, 5_000]);
+    expect(consumeShieldLayer(state, 500)).toBe(true);
+    expect(state.shieldExpiresAtMs).toEqual([5_000]);
+  });
+
+  it('does not absorb when every layer has expired', () => {
+    const state = withShields([500, 900]);
+    expect(consumeShieldLayer(state, 1_000)).toBe(false);
+    expect(state.shieldExpiresAtMs).toEqual([]);
+  });
+
+  it('treats a layer expiring exactly now as expired', () => {
+    const state = withShields([1_000]);
+    expect(consumeShieldLayer(state, 1_000)).toBe(false);
+  });
+
+  it('does not absorb when no shield is active', () => {
+    expect(consumeShieldLayer(withShields([]), 0)).toBe(false);
   });
 });

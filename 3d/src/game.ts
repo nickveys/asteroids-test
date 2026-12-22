@@ -6,9 +6,9 @@ import {
   asteroidCountForLevel, asteroidSpeedFactorForLevel,
 } from '../../shared/game/constants.js';
 import {
-  circlesCollide, crossedCowTrigger, fireCooldownMs, initialGameState, makeAsteroid,
-  makeBullet, nextUfoDelayMs, scoreForAsteroid, splitAsteroid, ufoAllowed, ufoScore,
-  waveClearBonus, wrapPosition,
+  circlesCollide, consumeShieldLayer, crossedCowTrigger, fireCooldownMs, initialGameState,
+  makeAsteroid, makeBullet, nextUfoDelayMs, scoreForAsteroid, splitAsteroid, ufoAllowed,
+  ufoScore, waveClearBonus, wrapPosition,
 } from '../../shared/game/rules.js';
 import type { Asteroid, Bullet, GameState, PowerUp, PowerUpKind } from '../../shared/game/types.js';
 import { vec, type Vec } from '../../shared/game/vec.js';
@@ -472,9 +472,7 @@ export class Game3D {
   }
 
   private hitShip(): void {
-    this.state.shieldExpiresAtMs = this.state.shieldExpiresAtMs.filter((expiry) => expiry > performance.now());
-    if (this.state.shieldExpiresAtMs.length > 0) {
-      this.state.shieldExpiresAtMs.shift();
+    if (consumeShieldLayer(this.state, performance.now())) {
       this.updateHud();
       return;
     }

@@ -23,6 +23,14 @@ export function circlesCollide(a: { position: Vec; radius: number }, b: { positi
   return distance(a.position, b.position) <= a.radius + b.radius;
 }
 
+/** Drop expired shield layers, then consume the oldest active one. Returns true if a layer absorbed the hit. */
+export function consumeShieldLayer(state: GameState, nowMs: number): boolean {
+  state.shieldExpiresAtMs = state.shieldExpiresAtMs.filter((expiry) => expiry > nowMs);
+  if (state.shieldExpiresAtMs.length === 0) return false;
+  state.shieldExpiresAtMs.shift();
+  return true;
+}
+
 /** Deterministic irregular asteroid outline from a seed. */
 export function makeAsteroidOutline(seed: number, points = ASTEROID.OUTLINE_POINTS): Vec[] {
   let state = seed >>> 0 || ASTEROID.MIN_SEED;

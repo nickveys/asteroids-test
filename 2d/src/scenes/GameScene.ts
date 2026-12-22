@@ -25,6 +25,7 @@ import { createBackground, scrollBackground, type Background } from './backgroun
 import { bitmapText } from './text.js';
 import {
   circlesCollide,
+  consumeShieldLayer,
   crossedCowTrigger,
   fireCooldownMs,
   initialGameState,
@@ -516,9 +517,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   private hitShip(): void {
-    this.state.shieldExpiresAtMs = this.state.shieldExpiresAtMs.filter((expiry) => expiry > this.time.now);
-    if (this.state.shieldExpiresAtMs.length > 0) {
-      this.state.shieldExpiresAtMs.shift(); // consume the layer closest to expiring
+    if (consumeShieldLayer(this.state, this.time.now)) {
       this.updateHud();
       return;
     }
