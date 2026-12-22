@@ -3,6 +3,7 @@ import { sfx, startThruster, stopThruster, toggleMuted } from '../../../shared/a
 import { KonamiMatcher, normalizeGameKey } from '../../../shared/eastereggs.js';
 import {
   ASTEROID,
+  BOMB,
   BULLET,
   COLOR,
   COW,
@@ -24,14 +25,22 @@ import {
 import { createBackground, scrollBackground, type Background } from './background.js';
 import { bitmapText } from './text.js';
 import {
+  asteroidsInBlastRadius,
+  bulletAnglesDeg,
+  bulletLifeMs,
   circlesCollide,
+  consumeBomb,
   consumeShieldLayer,
   crossedCowTrigger,
   fireCooldownMs,
   initialGameState,
   makeAsteroid,
+  makeBomb,
   makeBullet,
   nextUfoDelayMs,
+  pickupBomb,
+  pickupRapidFire,
+  rapidFireLevel,
   scoreForAsteroid,
   splitAsteroid,
   ufoAllowed,
@@ -39,14 +48,14 @@ import {
   waveClearBonus,
   wrapPosition,
 } from '../../../shared/game/rules.js';
-import type { Asteroid, Bullet, GameState, PowerUp, PowerUpKind } from '../../../shared/game/types.js';
+import type { Asteroid, Bomb, Bullet, GameState, PowerUp, PowerUpKind } from '../../../shared/game/types.js';
 import { vec, type Vec } from '../../../shared/game/vec.js';
 
 interface InitData {
   goldenShip?: boolean;
 }
 
-const POWERUP_KINDS: PowerUpKind[] = ['shield', 'life', 'rapid-fire'];
+const POWERUP_KINDS: PowerUpKind[] = ['shield', 'life', 'rapid-fire', 'bomb'];
 
 export default class GameScene extends Phaser.Scene {
   private state!: GameState;
@@ -55,6 +64,7 @@ export default class GameScene extends Phaser.Scene {
   private startGolden = false;
   private asteroids!: Phaser.Physics.Arcade.Group;
   private bullets!: Phaser.Physics.Arcade.Group;
+  private bombs!: Phaser.Physics.Arcade.Group;
   private powerups!: Phaser.Physics.Arcade.Group;
   private explosionEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
   private thrusterEmitter!: Phaser.GameObjects.Particles.ParticleEmitter;
@@ -72,8 +82,11 @@ export default class GameScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.BitmapText;
   private levelText!: Phaser.GameObjects.BitmapText;
   private livesText!: Phaser.GameObjects.BitmapText;
+  private bombsText!: Phaser.GameObjects.BitmapText;
   private pauseHint!: Phaser.GameObjects.BitmapText;
   private shieldRing!: Phaser.GameObjects.Graphics;
+  private explosionRing!: Phaser.GameObjects.Graphics;
+  private blasts: { x: number; y: number; startedAtMs: number }[] = [];
   private cowSprite: Phaser.GameObjects.Image | null = null;
   private cowBubble: Phaser.GameObjects.BitmapText | null = null;
   private cowExpiresAtMs = 0;
@@ -119,7 +132,9 @@ export default class GameScene extends Phaser.Scene {
 
     this.asteroids = this.physics.add.group();
     this.bullets = this.physics.add.group();
+    this.bombs = this.physics.add.group();
     this.powerups = this.physics.add.group();
+    this.blasts = [];
 
     this.explosionEmitter = this.add.particles(0, 0, 'particle', {
       speed: { min: PARTICLE.EXPLOSION_SPEED_MIN, max: PARTICLE.EXPLOSION_SPEED_MAX },
@@ -141,10 +156,12 @@ export default class GameScene extends Phaser.Scene {
     });
 
     this.shieldRing = this.add.graphics().setDepth(11);
+    this.explosionRing = this.add.graphics().setDepth(12);
 
     this.scoreText = bitmapText(this, HUD.MARGIN, HUD.MARGIN, '', FONT.HUD_SIZE, 0xffffff);
     this.levelText = bitmapText(this, HUD.LEVEL_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfbbf24).setOrigin(0, 0);
     this.livesText = bitmapText(this, HUD.LIVES_START_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb7185);
+    this.bombsText = bitmapText(this, HUD.BOMBS_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb923c);
     this.pauseHint = bitmapText(this, HUD.PAUSE_HINT_X, HUD.MARGIN, 'P pause - M mute', FONT.SMALL_SIZE, 0x6b7280);
 
     this.physics.add.overlap(this.bullets, this.asteroids, (bullet, asteroid) =>
@@ -155,6 +172,9 @@ export default class GameScene extends Phaser.Scene {
     );
     this.physics.add.overlap(this.ship, this.powerups, (_ship, powerup) =>
       this.onPowerUp(powerup as Phaser.Types.Physics.Arcade.GameObjectWithBody),
+    );
+    this.physics.add.overlap(this.bombs, this.asteroids, (bomb) =>
+      this.onBombAsteroid(bomb as Phaser.Types.Physics.Arcade.GameObjectWithBody),
     );
 
     const keyboard = this.input.keyboard;
@@ -169,6 +189,7 @@ export default class GameScene extends Phaser.Scene {
         d: Phaser.Input.Keyboard.KeyCodes.D,
         w: Phaser.Input.Keyboard.KeyCodes.W,
       }) as unknown as GameScene['keys'];
+      keyboard.on('keydown-ENTER', () => this.fireBomb());
       keyboard.on('keydown-P', () => this.togglePause());
       keyboard.on('keydown-M', () => {
         this.pauseHint.setText(toggleMuted() ? 'MUTED' : 'P pause - M mute');
@@ -205,6 +226,7 @@ export default class GameScene extends Phaser.Scene {
     if (this.shipAlive) this.updateShip(time, delta);
     this.updateAsteroids(delta);
     this.updateBullets(delta);
+    this.updateBombs(deltaMs);
     this.updatePowerUps(time, deltaMs);
     this.updateUfo(time, delta);
     this.updateCow(time, deltaMs);
@@ -223,11 +245,22 @@ export default class GameScene extends Phaser.Scene {
     // Shield rings follow the ship, one concentric ring per layer.
     this.shieldRing.clear();
     this.state.shieldExpiresAtMs = this.state.shieldExpiresAtMs.filter((expiry) => expiry > time);
+    this.state.rapidFireExpiresAtMs = this.state.rapidFireExpiresAtMs.filter((expiry) => expiry > time);
     if (this.shipAlive && this.state.shieldExpiresAtMs.length > 0) {
       for (let i = 0; i < this.state.shieldExpiresAtMs.length; i++) {
         this.shieldRing.lineStyle(2, COLOR.SHIELD, 1 - i * 0.25);
         this.shieldRing.strokeCircle(this.ship.x, this.ship.y, SHIP.RADIUS + 8 + i * POWERUP.SHIELD_RING_GAP);
       }
+    }
+    // Blast rings expand to the full blast radius, then fade.
+    this.explosionRing.clear();
+    this.blasts = this.blasts.filter((blast) => time - blast.startedAtMs < BOMB.EXPLOSION_MS);
+    for (const blast of this.blasts) {
+      const progress = (time - blast.startedAtMs) / BOMB.EXPLOSION_MS;
+      this.explosionRing.fillStyle(COLOR.BOMB, (1 - progress) * 0.2);
+      this.explosionRing.fillCircle(blast.x, blast.y, progress * BOMB.BLAST_RADIUS);
+      this.explosionRing.lineStyle(3, COLOR.BOMB, 1 - progress);
+      this.explosionRing.strokeCircle(blast.x, blast.y, progress * BOMB.BLAST_RADIUS);
     }
   }
 
@@ -255,9 +288,10 @@ export default class GameScene extends Phaser.Scene {
     body.velocity.x *= dragFactor;
     body.velocity.y *= dragFactor;
 
-    if (this.keys.space.isDown && time - this.lastFiredAtMs >= fireCooldownMs(this.state.rapidFireUntilMs > time)) {
+    const rapidLevel = rapidFireLevel(this.state, time);
+    if (this.keys.space.isDown && time - this.lastFiredAtMs >= fireCooldownMs(rapidLevel)) {
       this.lastFiredAtMs = time;
-      this.fireBullet(true);
+      this.fireBullet(true, rapidLevel);
     }
 
     if (this.ship.x < -SHIP.RADIUS || this.ship.x > WORLD.WIDTH + SHIP.RADIUS
@@ -276,20 +310,100 @@ export default class GameScene extends Phaser.Scene {
     }
   }
 
-  private fireBullet(friendly: boolean): void {
-    const bullet = this.bullets.get(this.ship.x, this.ship.y, 'bullet') as Phaser.Physics.Arcade.Image | null;
-    if (!bullet) return;
-    const rule = makeBullet(this.nextEntityId++, vec(this.ship.x, this.ship.y), Phaser.Math.DegToRad(this.ship.angle), friendly);
-    bullet.setData('rule', rule);
-    bullet.setActive(true).setVisible(true);
-    bullet.setDisplaySize(TEXTURE.BULLET_WIDTH, TEXTURE.BULLET_HEIGHT);
-    // Bullet texture's long axis is vertical, matching angle 0 = up.
-    bullet.setRotation(Phaser.Math.DegToRad(this.ship.angle));
-    const body = bullet.body as Phaser.Physics.Arcade.Body;
+  private fireBullet(friendly: boolean, rapidLevel = 0): void {
+    const angles = friendly ? bulletAnglesDeg(rapidLevel) : [0];
+    for (const spreadDeg of angles) {
+      const bullet = this.bullets.get(this.ship.x, this.ship.y, 'bullet') as Phaser.Physics.Arcade.Image | null;
+      if (!bullet) return;
+      const heading = Phaser.Math.DegToRad(this.ship.angle + spreadDeg);
+      const rule = makeBullet(this.nextEntityId++, vec(this.ship.x, this.ship.y), heading, friendly, bulletLifeMs(rapidLevel));
+      bullet.setData('rule', rule);
+      bullet.setActive(true).setVisible(true);
+      bullet.setDisplaySize(TEXTURE.BULLET_WIDTH, TEXTURE.BULLET_HEIGHT);
+      // Bullet texture's long axis is vertical, matching angle 0 = up.
+      bullet.setRotation(heading);
+      const body = bullet.body as Phaser.Physics.Arcade.Body;
+      body.reset(rule.position.x, rule.position.y);
+      body.setVelocity(rule.velocity.x, rule.velocity.y);
+      this.setDisplayCircle(bullet, BULLET.RADIUS);
+    }
+    if (friendly) sfx.laser();
+  }
+
+  private fireBomb(): void {
+    if (this.paused || !this.shipAlive || !consumeBomb(this.state)) return;
+    const bomb = this.bombs.get(this.ship.x, this.ship.y, 'bomb') as Phaser.Physics.Arcade.Image | null;
+    if (!bomb) return;
+    const rule = makeBomb(this.nextEntityId++, vec(this.ship.x, this.ship.y), Phaser.Math.DegToRad(this.ship.angle));
+    bomb.setData('rule', rule);
+    bomb.setActive(true).setVisible(true);
+    bomb.setDisplaySize(TEXTURE.BOMB, TEXTURE.BOMB);
+    const body = bomb.body as Phaser.Physics.Arcade.Body;
     body.reset(rule.position.x, rule.position.y);
     body.setVelocity(rule.velocity.x, rule.velocity.y);
-    this.setDisplayCircle(bullet, BULLET.RADIUS);
-    if (friendly) sfx.laser();
+    this.setDisplayCircle(bomb, BOMB.RADIUS);
+    bomb.setDepth(9);
+    this.updateHud();
+  }
+
+  private updateBombs(deltaMs: number): void {
+    for (const sprite of [...(this.bombs.getChildren() as Phaser.Physics.Arcade.Image[])]) {
+      const rule = sprite.getData('rule') as Bomb | undefined;
+      if (!rule || !sprite.active) continue;
+      rule.lifeMs -= deltaMs;
+      if (rule.lifeMs <= 0) {
+        const { x, y } = sprite;
+        sprite.destroy();
+        this.detonateBomb(x, y);
+        continue;
+      }
+      this.wrapSprite(sprite, rule.radius, rule.velocity);
+      if (this.ufo?.active && circlesCollide(
+        { position: vec(sprite.x, sprite.y), radius: rule.radius },
+        { position: vec(this.ufo.x, this.ufo.y), radius: UFO.RADIUS },
+      )) {
+        const { x, y } = sprite;
+        sprite.destroy();
+        this.detonateBomb(x, y);
+      }
+    }
+  }
+
+  private onBombAsteroid(bombObj: Phaser.Types.Physics.Arcade.GameObjectWithBody): void {
+    const bomb = bombObj as Phaser.Physics.Arcade.Image;
+    if (!bomb.active) return;
+    const { x, y } = bomb;
+    bomb.destroy();
+    this.detonateBomb(x, y);
+  }
+
+  private detonateBomb(x: number, y: number): void {
+    this.blasts.push({ x, y, startedAtMs: this.time.now });
+    this.explosionEmitter.explode(PARTICLE.BOMB_BURST, x, y);
+    sfx.bombExplosion();
+    if (this.ufo?.active && circlesCollide(
+      { position: vec(x, y), radius: BOMB.BLAST_RADIUS },
+      { position: vec(this.ufo.x, this.ufo.y), radius: UFO.RADIUS },
+    )) {
+      this.destroyUfo();
+    }
+    // Destroy everything in the blast; children split by a destroyed asteroid
+    // are re-checked, so a child spawned inside the radius is destroyed too.
+    for (;;) {
+      const victims = asteroidsInBlastRadius(
+        (this.asteroids.getChildren() as Phaser.Physics.Arcade.Image[])
+          .map((sprite) => sprite.getData('rule') as Asteroid | undefined)
+          .filter((rule): rule is Asteroid => Boolean(rule)),
+        vec(x, y),
+        BOMB.BLAST_RADIUS,
+      );
+      if (victims.length === 0) break;
+      for (const victim of victims) {
+        const sprite = (this.asteroids.getChildren() as Phaser.Physics.Arcade.Image[])
+          .find((candidate) => (candidate.getData('rule') as Asteroid | undefined)?.id === victim.id);
+        if (sprite) this.destroyAsteroid(sprite, victim, true);
+      }
+    }
   }
 
   // Teleport only when actually out of bounds: resetting the body every
@@ -511,7 +625,8 @@ export default class GameScene extends Phaser.Scene {
         this.state.shieldExpiresAtMs.push(now + POWERUP.SHIELD_DURATION_MS);
       }
     }
-    else if (rule.kind === 'rapid-fire') this.state.rapidFireUntilMs = this.time.now + POWERUP.RAPID_FIRE_DURATION_MS;
+    else if (rule.kind === 'rapid-fire') pickupRapidFire(this.state, this.time.now);
+    else if (rule.kind === 'bomb') pickupBomb(this.state);
     else this.state.lives = Math.min(this.state.lives + 1, 9);
     this.updateHud();
   }
@@ -625,6 +740,7 @@ export default class GameScene extends Phaser.Scene {
     this.scoreText.setText(`SCORE ${this.state.score.toLocaleString()}`);
     this.levelText.setText(`LEVEL ${this.state.level}`);
     this.livesText.setText(`${HUD.LIVES_PREFIX}${'♥'.repeat(Math.max(0, this.state.lives))}`);
+    this.bombsText.setText(`BOMBS ${'💣'.repeat(this.state.bombs)}`);
   }
 
   private togglePause(): void {

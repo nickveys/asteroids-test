@@ -48,6 +48,7 @@ export default class BootScene extends Phaser.Scene {
 
   create(): void {
     this.drawCow();
+    this.drawBombs();
     this.drawParticle();
     this.drawFlame();
     this.drawGooglyAsteroid();
@@ -74,6 +75,29 @@ export default class BootScene extends Phaser.Scene {
     g.fillRect(w - 10, 4, 3, 3); // eye
     g.generateTexture('cow', w, h);
     g.destroy();
+  }
+
+  private drawBombTexture(key: string): void {
+    const size = TEXTURE.BOMB;
+    const g = this.add.graphics();
+    g.fillStyle(0x1f2937, 1);
+    g.fillCircle(size / 2, size / 2 + 3, size / 2 - 4);
+    g.fillStyle(COLOR.BOMB, 1);
+    g.fillCircle(size / 2 - 6, size / 2 - 2, 4);
+    g.lineStyle(2, 0xfbbf24, 1);
+    g.beginPath();
+    g.moveTo(size / 2 + 4, 4);
+    g.lineTo(size / 2 + 9, size / 2 - 8);
+    g.strokePath();
+    g.fillStyle(0xfbbf24, 1);
+    g.fillCircle(size / 2 + 9, size / 2 - 10, 2.5);
+    g.generateTexture(key, size, size);
+    g.destroy();
+  }
+
+  private drawBombs(): void {
+    this.drawBombTexture('bomb');
+    this.drawBombTexture('powerup-bomb');
   }
 
   private drawParticle(): void {

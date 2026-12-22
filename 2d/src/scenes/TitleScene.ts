@@ -25,6 +25,7 @@ export default class TitleScene extends Phaser.Scene {
       '<- -> / A D ........ rotate ship',
       'UP / W ............ thrust',
       'SPACE ............ fire',
+      'ENTER ............ bomb',
       'P ................ pause',
       'M ................ mute',
     ];
