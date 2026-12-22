@@ -12,5 +12,5 @@
     "noEmit": true,
     "types": ["vitest/globals", "node"]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": ["2d", "3d", "shared", "vite.config.ts"]
 }

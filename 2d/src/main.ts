@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { COLOR, WORLD } from './game/constants.js';
+import { COLOR, WORLD } from '../../shared/game/constants.js';
 import BootScene from './scenes/BootScene.js';
 import GameOverScene from './scenes/GameOverScene.js';
 import GameScene from './scenes/GameScene.js';

@@ -3,15 +3,43 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Asteroids</title>
+    <title>Asteroids — Choose Your Version</title>
     <style>
-      html, body { margin: 0; height: 100%; background: #030712; overflow: hidden; }
-      #game { display: flex; align-items: center; justify-content: center; height: 100vh; }
-      canvas { image-rendering: pixelated; }
+      html, body { margin: 0; height: 100%; background: #030712; color: #e5e7eb;
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      main { display: flex; flex-direction: column; align-items: center; justify-content: center;
+        height: 100vh; gap: 1.5rem; text-align: center; padding: 1rem; box-sizing: border-box; }
+      h1 { margin: 0; font-size: 3rem; color: #22d3ee; letter-spacing: .1em; }
+      .tagline { color: #9ca3af; margin: 0; }
+      .choices { display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center; }
+      .choice { display: block; width: 260px; padding: 1.5rem; border: 2px solid #164e63;
+        border-radius: 12px; background: #0b1220; color: inherit; text-decoration: none; }
+      .choice:hover, .choice:focus-visible { border-color: #22d3ee; outline: none; }
+      .choice h2 { margin: 0 0 .5rem; color: #fbbf24; }
+      .choice p { margin: 0; color: #9ca3af; font-size: .9rem; line-height: 1.5; }
+      .controls { color: #6b7280; font-size: .85rem; line-height: 1.6; margin: 0; }
+      .hint { color: #4b5563; font-size: .75rem; margin: 0; }
     </style>
   </head>
   <body>
-    <div id="game"></div>
-    <script type="module" src="/src/main.ts"></script>
+    <main>
+      <h1>ASTEROIDS</h1>
+      <p class="tagline">The same game, two ways to play it.</p>
+      <div class="choices">
+        <a class="choice" href="./2d/index.html">
+          <h2>2D CLASSIC</h2>
+          <p>Pixel sprites, the original arcade look.<br />Fast, crisp, retro.</p>
+        </a>
+        <a class="choice" href="./3d/index.html">
+          <h2>3D</h2>
+          <p>Real 3D models, same top-down play.<br />Depth, tumble and glow.</p>
+        </a>
+      </div>
+      <p class="controls">
+        &#8592; &#8594; / A D — rotate &nbsp;&middot;&nbsp; &#8593; / W — thrust &nbsp;&middot;&nbsp;
+        SPACE — fire &nbsp;&middot;&nbsp; P — pause &nbsp;&middot;&nbsp; M — mute
+      </p>
+      <p class="hint">the universe hides small secrets...</p>
+    </main>
   </body>
 </html>

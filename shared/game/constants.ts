@@ -209,6 +209,7 @@ export const TIME = {
 
 export const STORAGE = {
   HIGH_SCORE_KEY: 'asteroids-web-highscores-v1',
+  HIGH_SCORE_KEY_3D: 'asteroids-web-highscores-3d-v1',
   DEFAULT_NAME: 'ACE',
   MAX_HIGH_SCORES: 5,
 } as const;

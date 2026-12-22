@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BACKGROUND, WORLD } from '../game/constants';
+import { BACKGROUND, WORLD } from '../../../shared/game/constants';
 
 export interface Background {
   nebula: Phaser.GameObjects.TileSprite;

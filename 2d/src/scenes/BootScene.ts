@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ASTEROID_DRAWING, COLOR, COW_DRAWING, FONT, GOOGLY, TEXTURE, UFO } from '../game/constants.js';
+import { ASTEROID_DRAWING, COLOR, COW_DRAWING, FONT, GOOGLY, TEXTURE, UFO } from '../../../shared/game/constants.js';
 
 import shipUrl from '../assets/ship.png?url';
 import asteroidLarge0Url from '../assets/asteroid-large-0.png?url';
@@ -13,9 +13,9 @@ import powerupShieldUrl from '../assets/powerup-shield.png?url';
 import powerupLifeUrl from '../assets/powerup-life.png?url';
 import powerupRapidFireUrl from '../assets/powerup-rapid-fire.png?url';
 import ufoUrl from '../assets/ufo.png?url';
-import nebulaUrl from '../assets/nebula.png?url';
-import starfieldUrl from '../assets/starfield.png?url';
-import starsMidUrl from '../assets/stars-mid.png?url';
+import nebulaUrl from '../../../shared/assets/nebula.png?url';
+import starfieldUrl from '../../../shared/assets/starfield.png?url';
+import starsMidUrl from '../../../shared/assets/stars-mid.png?url';
 import fontUrl from '../assets/fonts/PocketCircuit.xml?url';
 import fontImageUrl from '../assets/fonts/PocketCircuit.png?url';
 

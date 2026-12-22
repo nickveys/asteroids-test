@@ -12,13 +12,20 @@
     "test": "vitest run",
     "test:watch": "vitest"
   },
-  "keywords": ["asteroids", "phaser", "game", "typescript"],
+  "keywords": [
+    "asteroids",
+    "phaser",
+    "game",
+    "typescript"
+  ],
   "license": "ISC",
   "dependencies": {
-    "phaser": "^4.3.0"
+    "phaser": "^4.3.0",
+    "three": "^0.187.0"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
+    "@types/three": "^0.187.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^4.0.0"

@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { FONT, TITLE, WORLD } from '../game/constants.js';
-import { KonamiMatcher, normalizeGameKey } from '../eastereggs.js';
-import { bestScore } from '../highscores.js';
+import { FONT, TITLE, WORLD } from '../../../shared/game/constants.js';
+import { KonamiMatcher, normalizeGameKey } from '../../../shared/eastereggs.js';
+import { bestScore } from '../../../shared/highscores.js';
 import { createBackground, scrollBackground, type Background } from './background.js';
 import { bitmapText } from './text.js';
 

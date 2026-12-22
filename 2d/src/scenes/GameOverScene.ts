@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { FONT, GAME_OVER, STORAGE, WORLD } from '../game/constants.js';
-import { loadHighScores, qualifiesForHighScore, saveHighScore, type HighScore } from '../highscores.js';
+import { FONT, GAME_OVER, STORAGE, WORLD } from '../../../shared/game/constants.js';
+import { loadHighScores, qualifiesForHighScore, saveHighScore, type HighScore } from '../../../shared/highscores.js';
 import { createBackground, scrollBackground, type Background } from './background.js';
 import { bitmapText } from './text.js';
 

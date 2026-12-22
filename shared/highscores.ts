@@ -6,9 +6,9 @@ export interface HighScore {
   level: number;
 }
 
-export function loadHighScores(): HighScore[] {
+export function loadHighScores(key: string = STORAGE.HIGH_SCORE_KEY): HighScore[] {
   try {
-    const raw = globalThis.localStorage?.getItem(STORAGE.HIGH_SCORE_KEY);
+    const raw = globalThis.localStorage?.getItem(key);
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
@@ -26,24 +26,24 @@ export function loadHighScores(): HighScore[] {
   }
 }
 
-export function qualifiesForHighScore(score: number): boolean {
+export function qualifiesForHighScore(score: number, key: string = STORAGE.HIGH_SCORE_KEY): boolean {
   if (score <= 0) return false;
-  const scores = loadHighScores();
+  const scores = loadHighScores(key);
   return scores.length < STORAGE.MAX_HIGH_SCORES || score > (scores[scores.length - 1]?.score ?? 0);
 }
 
-export function saveHighScore(name: string, score: number, level: number): HighScore[] {
-  const scores = [...loadHighScores(), { name: name.trim() || STORAGE.DEFAULT_NAME, score, level }]
+export function saveHighScore(name: string, score: number, level: number, key: string = STORAGE.HIGH_SCORE_KEY): HighScore[] {
+  const scores = [...loadHighScores(key), { name: name.trim() || STORAGE.DEFAULT_NAME, score, level }]
     .sort((a, b) => b.score - a.score)
     .slice(0, STORAGE.MAX_HIGH_SCORES);
   try {
-    globalThis.localStorage?.setItem(STORAGE.HIGH_SCORE_KEY, JSON.stringify(scores));
+    globalThis.localStorage?.setItem(key, JSON.stringify(scores));
   } catch {
     // Storage unavailable (private mode etc.) — high scores just won't persist.
   }
   return scores;
 }
 
-export function bestScore(): number {
-  return loadHighScores()[0]?.score ?? 0;
+export function bestScore(key: string = STORAGE.HIGH_SCORE_KEY): number {
+  return loadHighScores(key)[0]?.score ?? 0;
 }

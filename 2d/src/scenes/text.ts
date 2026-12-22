@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { FONT } from '../game/constants.js';
+import { FONT } from '../../../shared/game/constants.js';
 
 /** Bitmap text in the Pocket Circuit font, tinted to fill (Phaser 4 has no color arg). */
 export function bitmapText(

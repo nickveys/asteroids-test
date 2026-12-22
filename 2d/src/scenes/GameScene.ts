@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
-import { sfx, startThruster, stopThruster, toggleMuted } from '../audio.js';
-import { KonamiMatcher, normalizeGameKey } from '../eastereggs.js';
+import { sfx, startThruster, stopThruster, toggleMuted } from '../../../shared/audio.js';
+import { KonamiMatcher, normalizeGameKey } from '../../../shared/eastereggs.js';
 import {
   ASTEROID,
   BULLET,
@@ -20,7 +20,7 @@ import {
   WORLD,
   asteroidCountForLevel,
   asteroidSpeedFactorForLevel,
-} from '../game/constants.js';
+} from '../../../shared/game/constants.js';
 import { createBackground, scrollBackground, type Background } from './background.js';
 import { bitmapText } from './text.js';
 import {
@@ -37,9 +37,9 @@ import {
   ufoScore,
   waveClearBonus,
   wrapPosition,
-} from '../game/rules.js';
-import type { Asteroid, Bullet, GameState, PowerUp, PowerUpKind } from '../game/types.js';
-import { vec, type Vec } from '../game/vec.js';
+} from '../../../shared/game/rules.js';
+import type { Asteroid, Bullet, GameState, PowerUp, PowerUpKind } from '../../../shared/game/types.js';
+import { vec, type Vec } from '../../../shared/game/vec.js';
 
 interface InitData {
   goldenShip?: boolean;
