@@ -79,9 +79,3 @@ bullets / power-ups (reodesuxz), starfield and nebula backgrounds
 terms and credit are in [ATTRIBUTION.md](ATTRIBUTION.md). The 3D version's
 models are generated procedurally in code (`3d/src/models.ts`) — no new art
 assets are used.
-```
-
-Gameplay tuning lives exclusively in `shared/game/constants.ts`, organised into
-nested objects (e.g. `ASTEROID.SIZES.large`, `AUDIO.SFX.LASER`) so related
-values self-document. Scenes and rules reference those groups instead of
-embedding magic numbers.
