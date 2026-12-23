@@ -181,9 +181,9 @@ export const COLOR = {
   SHIP_GOLDEN: 0xfbbf24,
   FLAME: 0xf97316,
   PARTICLE: 0xfbbf24,
-  SHIELD: 0x34d399,
+  SHIELD: 0x60a5fa,
   LIFE: 0xf87171,
-  RAPID_FIRE: 0x60a5fa,
+  RAPID_FIRE: 0x34d399,
   BOMB: 0xfb923c,
 } as const;
 
@@ -208,9 +208,10 @@ export const BACKGROUND = {
 
 export const HUD = {
   MARGIN: 16,
-  LIVES_START_X: 420,
+  LIVES_START_X: 470,
   LIVES_SPACING: 28,
-  BOMBS_X: 260,
+  BOMBS_X: 240,
+  BOMB_ICON_SIZE: 22,
   LEVEL_X: 620,
   PAUSE_HINT_X: 760,
   LIVES_PREFIX: 'LIVES ',

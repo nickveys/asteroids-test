@@ -83,6 +83,7 @@ export default class GameScene extends Phaser.Scene {
   private levelText!: Phaser.GameObjects.BitmapText;
   private livesText!: Phaser.GameObjects.BitmapText;
   private bombsText!: Phaser.GameObjects.BitmapText;
+  private bombIcons: Phaser.GameObjects.Image[] = [];
   private pauseHint!: Phaser.GameObjects.BitmapText;
   private shieldRing!: Phaser.GameObjects.Graphics;
   private explosionRing!: Phaser.GameObjects.Graphics;
@@ -161,7 +162,15 @@ export default class GameScene extends Phaser.Scene {
     this.scoreText = bitmapText(this, HUD.MARGIN, HUD.MARGIN, '', FONT.HUD_SIZE, 0xffffff);
     this.levelText = bitmapText(this, HUD.LEVEL_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfbbf24).setOrigin(0, 0);
     this.livesText = bitmapText(this, HUD.LIVES_START_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb7185);
-    this.bombsText = bitmapText(this, HUD.BOMBS_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb923c);
+    this.bombsText = bitmapText(this, HUD.BOMBS_X, HUD.MARGIN, 'BOMBS', FONT.HUD_SIZE, 0xfb923c).setOrigin(0, 0);
+    for (let i = 0; i < POWERUP.MAX_BOMBS; i++) {
+      const icon = this.add.image(
+        this.bombsText.x + this.bombsText.width + 10 + i * HUD.LIVES_SPACING,
+        HUD.MARGIN + HUD.BOMB_ICON_SIZE / 2 + 2,
+        'bomb',
+      ).setDisplaySize(HUD.BOMB_ICON_SIZE, HUD.BOMB_ICON_SIZE).setVisible(false);
+      this.bombIcons.push(icon);
+    }
     this.pauseHint = bitmapText(this, HUD.PAUSE_HINT_X, HUD.MARGIN, 'P pause - M mute', FONT.SMALL_SIZE, 0x6b7280);
 
     this.physics.add.overlap(this.bullets, this.asteroids, (bullet, asteroid) =>
@@ -740,7 +749,8 @@ export default class GameScene extends Phaser.Scene {
     this.scoreText.setText(`SCORE ${this.state.score.toLocaleString()}`);
     this.levelText.setText(`LEVEL ${this.state.level}`);
     this.livesText.setText(`${HUD.LIVES_PREFIX}${'♥'.repeat(Math.max(0, this.state.lives))}`);
-    this.bombsText.setText(`BOMBS ${'💣'.repeat(this.state.bombs)}`);
+    this.bombsText.setText('BOMBS');
+    this.bombIcons.forEach((icon, i) => icon.setVisible(i < this.state.bombs));
   }
 
   private togglePause(): void {
