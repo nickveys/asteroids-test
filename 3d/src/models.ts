@@ -65,6 +65,8 @@ export function createShip(): THREE.Group {
   flame.position.y = -halfH - 6;
   flame.visible = false;
   const group = new THREE.Group();
+  // Roll about the local forward axis before yawing, so the roll follows the heading.
+  group.rotation.order = 'ZYX';
   group.add(body, cockpit, flame);
   return group;
 }

@@ -21,6 +21,7 @@ import {
   createPowerUp, createShieldRings, createShip, createUfo, setFlameVisible, setShipGolden,
 } from './models.js';
 import { createWorld, scrollBackground, type World3D } from './renderer.js';
+import { nextTurnTilt } from './ship-tilt.js';
 import { worldToScene } from './transform.js';
 
 const POWERUP_KINDS: PowerUpKind[] = ['shield', 'life', 'rapid-fire', 'bomb'];
@@ -41,6 +42,7 @@ export class Game3D {
   private state!: GameState;
   private shipVelocity: Vec = vec();
   private shipAngle = 0;
+  private shipTilt = 0;
   private shipAlive = true;
   private golden = false;
   private asteroids = new Map<number, AsteroidEntry>();
@@ -154,7 +156,8 @@ export class Game3D {
     this.ship.position.set(...toSceneTuple(WORLD.WIDTH / 2, WORLD.HEIGHT / 2), 0);
     this.shipVelocity = vec();
     this.shipAngle = 0;
-    this.ship.rotation.z = 0;
+    this.shipTilt = 0;
+    this.ship.rotation.set(0, 0, 0);
     this.invulnerableUntilMs = 0;
     this.ship.visible = true;
   }
@@ -206,9 +209,15 @@ export class Game3D {
 
   private updateShip(time: number, delta: number): void {
     const turn = SHIP.ROTATION_SPEED * delta;
-    if (this.keys.has('ArrowLeft') || this.keys.has('KeyA')) this.shipAngle -= turn;
-    if (this.keys.has('ArrowRight') || this.keys.has('KeyD')) this.shipAngle += turn;
+    const turningLeft = this.keys.has('ArrowLeft') || this.keys.has('KeyA');
+    const turningRight = this.keys.has('ArrowRight') || this.keys.has('KeyD');
+    if (turningLeft) this.shipAngle -= turn;
+    if (turningRight) this.shipAngle += turn;
+    this.shipTilt = nextTurnTilt(
+      this.shipTilt, (turningRight ? 1 : 0) - (turningLeft ? 1 : 0), delta,
+    );
     this.ship.rotation.z = -this.shipAngle;
+    this.ship.rotation.y = this.shipTilt;
     const thrusting = this.keys.has('ArrowUp') || this.keys.has('KeyW');
     if (thrusting) {
       this.shipVelocity.x += Math.sin(this.shipAngle) * SHIP.THRUST * delta;

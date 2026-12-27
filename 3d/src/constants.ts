@@ -23,6 +23,8 @@ export const THREE3D = {
   POWERUP_BOB_AMPLITUDE: 3, // px
   UFO_BOB_AMPLITUDE: 4, // px
   UFO_TILT: 0.08, // rad, leaning into travel direction
+  SHIP_TURN_TILT_MAX: 0.35, // rad of roll about the forward axis at full turn
+  SHIP_TURN_TILT_RESPONSE: 8, // 1/s exponential rate toward the target roll
   SHIP_FLAME_Z: 0,
   PARTICLE_MAX: 3000,
   PARTICLE_SIZE: 6,
