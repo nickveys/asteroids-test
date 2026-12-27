@@ -29,8 +29,14 @@ terms as stated by their authors, and how each is used here.
 - **Author:** nick080989
 - **Source:** https://nick080989.itch.io/pocket-pixel-fonts
 
-## 3D models — procedural, no external assets
+## Quaternius — 3D ship
 
-All 3D models (ship, asteroids, UFO, bullets, power-ups, shield rings,
-particles, cow) are generated procedurally in code in `3d/src/models.ts`
-using Three.js primitives. No new art assets or licences are involved.
+- **Author:** Quaternius
+- **Source:** https://poly.pizza/m/uCeLfsdmNP
+- **Licence:** CC0 1.0 (public domain; no attribution required, credit given here)
+
+Used as `3d/src/assets/ship.glb` in the 3D game. All other 3D models
+(asteroids, UFO, bullets, power-ups, shield rings, particles, cow) are
+generated procedurally in code in `3d/src/models.ts` using Three.js
+primitives, and the procedural ship remains as a fallback if the model
+fails to load.

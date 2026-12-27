@@ -27,9 +27,48 @@ const hostileBulletMaterial = new THREE.MeshStandardMaterial({
 const whiteMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4 });
 const darkMaterial = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.6 });
 
+const originalEmissives = new WeakMap<THREE.MeshStandardMaterial, { color: THREE.Color; intensity: number }>();
+
 export function setShipGolden(ship: THREE.Group, golden: boolean): void {
-  const mesh = ship.getObjectByName('ship-body') as THREE.Mesh | undefined;
-  if (mesh) mesh.material = golden ? goldenShipMaterial : shipMaterial;
+  // Procedural ship: swap the hull material.
+  const body = ship.getObjectByName('ship-body') as THREE.Mesh | undefined;
+  if (body) {
+    body.material = golden ? goldenShipMaterial : shipMaterial;
+    return;
+  }
+  // Loaded model: tint the emissive of every (textured) mesh instead.
+  const seen = new Set<THREE.MeshStandardMaterial>();
+  ship.traverse((child) => {
+    if (!(child instanceof THREE.Mesh) || child.name === 'flame') return;
+    const material = child.material as THREE.MeshStandardMaterial | undefined;
+    if (!material || !('emissive' in material) || seen.has(material)) return;
+    seen.add(material);
+    if (!originalEmissives.has(material)) {
+      originalEmissives.set(material, {
+        color: material.emissive.clone(), intensity: material.emissiveIntensity,
+      });
+    }
+    const original = originalEmissives.get(material)!;
+    if (golden) {
+      material.emissive.setHex(COLOR.SHIP_GOLDEN);
+      material.emissiveIntensity = 0.4;
+    } else {
+      material.emissive.copy(original.color);
+      material.emissiveIntensity = original.intensity;
+    }
+  });
+}
+
+export function createFlame(halfHeight: number): THREE.Mesh {
+  const flame = new THREE.Mesh(
+    new THREE.ConeGeometry(5, 14, 12),
+    new THREE.MeshStandardMaterial({ color: COLOR.FLAME, emissive: COLOR.FLAME, emissiveIntensity: 1.6 }),
+  );
+  flame.name = 'flame';
+  flame.rotation.x = Math.PI; // apex points out the back (-y)
+  flame.position.y = -halfHeight - 6;
+  flame.visible = false;
+  return flame;
 }
 
 export function createShip(): THREE.Group {
@@ -56,18 +95,10 @@ export function createShip(): THREE.Group {
     new THREE.MeshStandardMaterial({ color: 0xa5f3fc, emissive: 0x22d3ee, emissiveIntensity: 0.8 }),
   );
   cockpit.position.set(0, 6, THREE3D.SHIP_DEPTH / 2 + 1);
-  const flame = new THREE.Mesh(
-    new THREE.ConeGeometry(5, 14, 12),
-    new THREE.MeshStandardMaterial({ color: COLOR.FLAME, emissive: COLOR.FLAME, emissiveIntensity: 1.6 }),
-  );
-  flame.name = 'flame';
-  flame.rotation.x = Math.PI; // apex points out the back (-y)
-  flame.position.y = -halfH - 6;
-  flame.visible = false;
   const group = new THREE.Group();
   // Roll about the local forward axis before yawing, so the roll follows the heading.
   group.rotation.order = 'ZYX';
-  group.add(body, cockpit, flame);
+  group.add(body, cockpit, createFlame(halfH));
   return group;
 }
 

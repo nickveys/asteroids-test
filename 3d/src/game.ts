@@ -21,6 +21,7 @@ import {
   createPowerUp, createShieldRings, createShip, createUfo, setFlameVisible, setShipGolden,
 } from './models.js';
 import { createWorld, scrollBackground, type World3D } from './renderer.js';
+import { loadShip } from './ship-model.js';
 import { nextTurnTilt } from './ship-tilt.js';
 import { worldToScene } from './transform.js';
 
@@ -36,7 +37,7 @@ export class Game3D {
   private readonly world: World3D;
   private readonly hud: Hud;
   private readonly particles: ParticleSystem;
-  private readonly ship: THREE.Group;
+  private ship: THREE.Group;
   private readonly shieldRings: THREE.Object3D[];
   private phase: Phase = 'title';
   private state!: GameState;
@@ -72,6 +73,17 @@ export class Game3D {
     this.ship = createShip();
     this.ship.visible = false;
     this.world.scene.add(this.ship);
+    // Swap in the loaded model once ready; keep the procedural ship on failure.
+    void loadShip().then((loaded) => {
+      const { position, rotation, visible } = this.ship;
+      this.world.scene.remove(this.ship);
+      this.ship = loaded;
+      this.ship.position.copy(position);
+      this.ship.rotation.copy(rotation);
+      this.ship.visible = visible;
+      this.world.scene.add(this.ship);
+      setShipGolden(this.ship, this.golden);
+    }).catch(() => { /* keep procedural fallback */ });
     this.shieldRings = createShieldRings();
     for (const ring of this.shieldRings) this.world.scene.add(ring);
     this.explosionRing = createExplosionRing(BOMB.BLAST_RADIUS);
