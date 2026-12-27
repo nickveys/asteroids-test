@@ -236,24 +236,6 @@ export function createExplosionRing(radius: number): THREE.Mesh {
   return ring;
 }
 
-export function createShieldRings(): THREE.Object3D[] {
-  const rings: THREE.Object3D[] = [];
-  for (let i = 0; i < POWERUP.MAX_SHIELD_LAYERS; i++) {
-    const radius = SHIP.RADIUS + 8 + i * POWERUP.SHIELD_RING_GAP;
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(radius - 1.5, radius + 1.5, 48),
-      new THREE.MeshBasicMaterial({
-        color: COLOR.SHIELD, transparent: true, opacity: 1 - i * 0.25,
-        side: THREE.DoubleSide, depthWrite: false,
-      }),
-    );
-    ring.position.z = 3;
-    ring.visible = false;
-    rings.push(ring);
-  }
-  return rings;
-}
-
 export function createCow(): THREE.Group {
   const group = new THREE.Group();
   const body = new THREE.Mesh(new THREE.BoxGeometry(26, 14, 10), whiteMaterial);

@@ -18,8 +18,9 @@ import { THREE3D } from './constants.js';
 import { Hud } from './hud.js';
 import {
   ParticleSystem, createAsteroid, createBomb, createBullet, createCow, createExplosionRing,
-  createPowerUp, createShieldRings, createShip, createUfo, setFlameVisible, setShipGolden,
+  createPowerUp, createShip, createUfo, setFlameVisible, setShipGolden,
 } from './models.js';
+import { createElectricShields, updateElectricShields } from './electric-shield.js';
 import { createWorld, scrollBackground, type World3D } from './renderer.js';
 import { loadShip } from './ship-model.js';
 import { nextTurnTilt } from './ship-tilt.js';
@@ -38,7 +39,7 @@ export class Game3D {
   private readonly hud: Hud;
   private readonly particles: ParticleSystem;
   private ship: THREE.Group;
-  private readonly shieldRings: THREE.Object3D[];
+  private readonly shieldRings: THREE.Mesh[];
   private phase: Phase = 'title';
   private state!: GameState;
   private shipVelocity: Vec = vec();
@@ -84,7 +85,7 @@ export class Game3D {
       this.world.scene.add(this.ship);
       setShipGolden(this.ship, this.golden);
     }).catch(() => { /* keep procedural fallback */ });
-    this.shieldRings = createShieldRings();
+    this.shieldRings = createElectricShields();
     for (const ring of this.shieldRings) this.world.scene.add(ring);
     this.explosionRing = createExplosionRing(BOMB.BLAST_RADIUS);
     this.world.scene.add(this.explosionRing);
@@ -204,6 +205,7 @@ export class Game3D {
       ring.visible = this.shipAlive && i < this.state.shieldExpiresAtMs.length;
       if (ring.visible) ring.position.copy(this.ship.position).setZ(3);
     });
+    updateElectricShields(this.shieldRings, time / 1000);
     this.particles.update(delta);
   }
 
