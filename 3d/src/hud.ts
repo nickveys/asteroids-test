@@ -1,4 +1,4 @@
-import { STORAGE } from '../../shared/game/constants.js';
+import { POWERUP, STORAGE } from '../../shared/game/constants.js';
 import { bestScore, loadHighScores, qualifiesForHighScore, saveHighScore, type HighScore } from '../../shared/highscores.js';
 
 const KEY = STORAGE.HIGH_SCORE_KEY_3D;
@@ -8,6 +8,8 @@ export class Hud {
   private readonly root: HTMLElement;
   private scoreEl!: HTMLElement;
   private levelEl!: HTMLElement;
+  private shieldsEl!: HTMLElement;
+  private gunsEl!: HTMLElement;
   private livesEl!: HTMLElement;
   private bombsEl!: HTMLElement;
   private pauseEl!: HTMLElement;
@@ -24,9 +26,14 @@ export class Hud {
     style.textContent = `
       #hud-3d { position: fixed; inset: 0; pointer-events: none; z-index: 10;
         font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; color: #e5e7eb; }
+      /* Fixed columns reserved for worst-case text, so the bar never shifts or wraps as values grow. */
       #hud-3d .hud-top { position: absolute; top: 16px; left: 16px; right: 16px;
-        display: flex; gap: 2rem; align-items: baseline; font-size: 24px; }
-      #hud-3d .hud-top .level { color: #fbbf24; margin-left: auto; }
+        display: grid; grid-template-columns: 16ch 12ch 9ch 11ch 16ch 1fr auto auto;
+        column-gap: 2rem; align-items: start; font-size: 24px; }
+      #hud-3d .hud-top span { white-space: nowrap; overflow: hidden; }
+      #hud-3d .hud-top .level { color: #fbbf24; justify-self: end; }
+      #hud-3d .hud-top .shields { color: #60a5fa; }
+      #hud-3d .hud-top .guns { color: #34d399; }
       #hud-3d .hud-top .lives { color: #fb7185; }
       #hud-3d .hud-top .bombs { color: #fb923c; }
       #hud-3d .hud-top .pause { font-size: 12px; color: #6b7280; }
@@ -54,24 +61,30 @@ export class Hud {
     const top = document.createElement('div');
     top.className = 'hud-top';
     this.scoreEl = document.createElement('span');
-    this.livesEl = document.createElement('span');
-    this.livesEl.className = 'lives';
+    this.shieldsEl = document.createElement('span');
+    this.shieldsEl.className = 'shields';
+    this.gunsEl = document.createElement('span');
+    this.gunsEl.className = 'guns';
     this.bombsEl = document.createElement('span');
     this.bombsEl.className = 'bombs';
+    this.livesEl = document.createElement('span');
+    this.livesEl.className = 'lives';
     this.levelEl = document.createElement('span');
     this.levelEl.className = 'level';
     this.pauseEl = document.createElement('span');
     this.pauseEl.className = 'pause';
     this.pauseEl.textContent = 'P pause - M mute';
-    top.append(this.scoreEl, this.livesEl, this.bombsEl, this.levelEl, this.pauseEl);
+    top.append(this.scoreEl, this.shieldsEl, this.gunsEl, this.bombsEl, this.livesEl, this.levelEl, this.pauseEl);
     this.root.appendChild(top);
   }
 
-  setHud(score: number, level: number, lives: number, bombs: number): void {
+  setHud(score: number, level: number, lives: number, bombs: number, shields: number, guns: number): void {
     this.scoreEl.textContent = `SCORE ${score.toLocaleString()}`;
-    this.levelEl.textContent = `LEVEL ${level}`;
-    this.livesEl.textContent = `LIVES ${'♥'.repeat(Math.max(0, lives))}`;
+    this.shieldsEl.textContent = `SHIELDS ${pips(shields, POWERUP.MAX_SHIELD_LAYERS)}`;
+    this.gunsEl.textContent = `GUNS ${pips(guns, POWERUP.MAX_RAPID_FIRE_STACKS)}`;
     this.bombsEl.textContent = `BOMBS ${'💣'.repeat(Math.max(0, bombs))}`;
+    this.livesEl.textContent = `LIVES ${'♥'.repeat(Math.max(0, lives))}`;
+    this.levelEl.textContent = `LEVEL ${level}`;
   }
 
   setPauseHint(text: string): void {
@@ -220,5 +233,10 @@ export class Hud {
     this.cowBubbleEl.style.left = `${cssX}px`;
     this.cowBubbleEl.style.top = `${cssY}px`;
   }
+}
+
+function pips(filled: number, max: number): string {
+  const count = Math.max(0, Math.min(max, filled));
+  return '★'.repeat(count) + '·'.repeat(max - count);
 }
 

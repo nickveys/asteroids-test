@@ -40,6 +40,7 @@ import {
   nextUfoDelayMs,
   pickupBomb,
   pickupRapidFire,
+  pickupShield,
   rapidFireLevel,
   scoreForAsteroid,
   splitAsteroid,
@@ -82,6 +83,8 @@ export default class GameScene extends Phaser.Scene {
   private scoreText!: Phaser.GameObjects.BitmapText;
   private levelText!: Phaser.GameObjects.BitmapText;
   private livesText!: Phaser.GameObjects.BitmapText;
+  private shieldsText!: Phaser.GameObjects.BitmapText;
+  private gunsText!: Phaser.GameObjects.BitmapText;
   private bombsText!: Phaser.GameObjects.BitmapText;
   private bombIcons: Phaser.GameObjects.Image[] = [];
   private pauseHint!: Phaser.GameObjects.BitmapText;
@@ -160,9 +163,11 @@ export default class GameScene extends Phaser.Scene {
     this.explosionRing = this.add.graphics().setDepth(12);
 
     this.scoreText = bitmapText(this, HUD.MARGIN, HUD.MARGIN, '', FONT.HUD_SIZE, 0xffffff);
-    this.levelText = bitmapText(this, HUD.LEVEL_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfbbf24).setOrigin(0, 0);
-    this.livesText = bitmapText(this, HUD.LIVES_START_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb7185);
+    this.shieldsText = bitmapText(this, HUD.SHIELDS_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0x60a5fa);
+    this.gunsText = bitmapText(this, HUD.GUNS_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0x34d399);
     this.bombsText = bitmapText(this, HUD.BOMBS_X, HUD.MARGIN, 'BOMBS', FONT.HUD_SIZE, 0xfb923c).setOrigin(0, 0);
+    this.livesText = bitmapText(this, HUD.LIVES_START_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfb7185);
+    this.levelText = bitmapText(this, HUD.LEVEL_X, HUD.MARGIN, '', FONT.HUD_SIZE, 0xfbbf24).setOrigin(1, 0);
     for (let i = 0; i < POWERUP.MAX_BOMBS; i++) {
       const icon = this.add.image(
         this.bombsText.x + this.bombsText.width + 10 + i * HUD.LIVES_SPACING,
@@ -171,7 +176,7 @@ export default class GameScene extends Phaser.Scene {
       ).setDisplaySize(HUD.BOMB_ICON_SIZE, HUD.BOMB_ICON_SIZE).setVisible(false);
       this.bombIcons.push(icon);
     }
-    this.pauseHint = bitmapText(this, HUD.PAUSE_HINT_X, HUD.MARGIN, 'P pause - M mute', FONT.SMALL_SIZE, 0x6b7280);
+    this.pauseHint = bitmapText(this, HUD.PAUSE_HINT_X, HUD.PAUSE_HINT_Y, 'P pause - M mute', FONT.SMALL_SIZE, 0x6b7280);
 
     this.physics.add.overlap(this.bullets, this.asteroids, (bullet, asteroid) =>
       this.onBulletAsteroid(bullet as Phaser.Types.Physics.Arcade.GameObjectWithBody, asteroid as Phaser.Types.Physics.Arcade.GameObjectWithBody),
@@ -253,10 +258,8 @@ export default class GameScene extends Phaser.Scene {
 
     // Shield rings follow the ship, one concentric ring per layer.
     this.shieldRing.clear();
-    this.state.shieldExpiresAtMs = this.state.shieldExpiresAtMs.filter((expiry) => expiry > time);
-    this.state.rapidFireExpiresAtMs = this.state.rapidFireExpiresAtMs.filter((expiry) => expiry > time);
-    if (this.shipAlive && this.state.shieldExpiresAtMs.length > 0) {
-      for (let i = 0; i < this.state.shieldExpiresAtMs.length; i++) {
+    if (this.shipAlive && this.state.shieldLayers > 0) {
+      for (let i = 0; i < this.state.shieldLayers; i++) {
         this.shieldRing.lineStyle(2, COLOR.SHIELD, 1 - i * 0.25);
         this.shieldRing.strokeCircle(this.ship.x, this.ship.y, SHIP.RADIUS + 8 + i * POWERUP.SHIELD_RING_GAP);
       }
@@ -628,11 +631,7 @@ export default class GameScene extends Phaser.Scene {
     sprite.destroy();
     sfx.powerup();
     if (rule.kind === 'shield') {
-      const now = this.time.now;
-      this.state.shieldExpiresAtMs = this.state.shieldExpiresAtMs.filter((expiry) => expiry > now);
-      if (this.state.shieldExpiresAtMs.length < POWERUP.MAX_SHIELD_LAYERS) {
-        this.state.shieldExpiresAtMs.push(now + POWERUP.SHIELD_DURATION_MS);
-      }
+      pickupShield(this.state);
     }
     else if (rule.kind === 'rapid-fire') pickupRapidFire(this.state, this.time.now);
     else if (rule.kind === 'bomb') pickupBomb(this.state);
@@ -641,7 +640,7 @@ export default class GameScene extends Phaser.Scene {
   }
 
   private hitShip(): void {
-    if (consumeShieldLayer(this.state, this.time.now)) {
+    if (consumeShieldLayer(this.state)) {
       this.updateHud();
       return;
     }
@@ -747,9 +746,11 @@ export default class GameScene extends Phaser.Scene {
 
   private updateHud(): void {
     this.scoreText.setText(`SCORE ${this.state.score.toLocaleString()}`);
-    this.levelText.setText(`LEVEL ${this.state.level}`);
-    this.livesText.setText(`${HUD.LIVES_PREFIX}${'♥'.repeat(Math.max(0, this.state.lives))}`);
+    this.shieldsText.setText(`SHIELDS ${pips(this.state.shieldLayers, POWERUP.MAX_SHIELD_LAYERS)}`);
+    this.gunsText.setText(`GUNS ${pips(rapidFireLevel(this.state, this.time.now), POWERUP.MAX_RAPID_FIRE_STACKS)}`);
     this.bombsText.setText('BOMBS');
+    this.livesText.setText(`${HUD.LIVES_PREFIX}${'♥'.repeat(Math.max(0, this.state.lives))}`);
+    this.levelText.setText(`LEVEL ${this.state.level}`);
     this.bombIcons.forEach((icon, i) => icon.setVisible(i < this.state.bombs));
   }
 
@@ -760,4 +761,9 @@ export default class GameScene extends Phaser.Scene {
     else this.physics.world.resume();
     this.pauseHint.setText(this.paused ? 'PAUSED' : 'P pause - M mute');
   }
+}
+
+function pips(filled: number, max: number): string {
+  const count = Math.max(0, Math.min(max, filled));
+  return '★'.repeat(count) + '·'.repeat(max - count);
 }

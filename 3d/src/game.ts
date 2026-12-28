@@ -9,6 +9,7 @@ import {
   asteroidsInBlastRadius, bulletAnglesDeg, bulletLifeMs, circlesCollide, consumeBomb,
   consumeShieldLayer, crossedCowTrigger, fireCooldownMs, initialGameState,
   makeAsteroid, makeBomb, makeBullet, nextUfoDelayMs, pickupBomb, pickupRapidFire,
+  pickupShield,
   rapidFireLevel, scoreForAsteroid, splitAsteroid, ufoAllowed,
   ufoScore, waveClearBonus, wrapPosition,
 } from '../../shared/game/rules.js';
@@ -200,9 +201,8 @@ export class Game3D {
         this.hitShip();
       }
     }
-    this.state.shieldExpiresAtMs = this.state.shieldExpiresAtMs.filter((expiry) => expiry > time);
     this.shieldRings.forEach((ring, i) => {
-      ring.visible = this.shipAlive && i < this.state.shieldExpiresAtMs.length;
+      ring.visible = this.shipAlive && i < this.state.shieldLayers;
       if (ring.visible) ring.position.copy(this.ship.position).setZ(3);
     });
     updateElectricShields(this.shieldRings, time / 1000);
@@ -580,11 +580,7 @@ export class Game3D {
     this.powerups.splice(this.powerups.indexOf(entry), 1);
     sfx.powerup();
     if (entry.rule.kind === 'shield') {
-      const now = performance.now();
-      this.state.shieldExpiresAtMs = this.state.shieldExpiresAtMs.filter((expiry) => expiry > now);
-      if (this.state.shieldExpiresAtMs.length < POWERUP.MAX_SHIELD_LAYERS) {
-        this.state.shieldExpiresAtMs.push(now + POWERUP.SHIELD_DURATION_MS);
-      }
+      pickupShield(this.state);
     } else if (entry.rule.kind === 'rapid-fire') {
       pickupRapidFire(this.state, performance.now());
     } else if (entry.rule.kind === 'bomb') {
@@ -604,7 +600,7 @@ export class Game3D {
   }
 
   private hitShip(): void {
-    if (consumeShieldLayer(this.state, performance.now())) {
+    if (consumeShieldLayer(this.state)) {
       this.updateHud();
       return;
     }
@@ -701,7 +697,7 @@ export class Game3D {
   }
 
   private updateHud(): void {
-    this.hud.setHud(this.state.score, this.state.level, this.state.lives, this.state.bombs);
+    this.hud.setHud(this.state.score, this.state.level, this.state.lives, this.state.bombs, this.state.shieldLayers, rapidFireLevel(this.state, performance.now()));
   }
 
   private togglePause(): void {

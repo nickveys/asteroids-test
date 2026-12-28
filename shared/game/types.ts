@@ -37,8 +37,8 @@ export interface GameState {
   level: number;
   score: number;
   lives: number;
-  // One expiry timestamp per shield layer, each set when that layer was picked up.
-  shieldExpiresAtMs: number[];
+  // Shield layers picked up; each is consumed by a hit, they never expire.
+  shieldLayers: number;
   // One expiry timestamp per rapid-fire stack, each set when that stack was picked up.
   rapidFireExpiresAtMs: number[];
   bombs: number;

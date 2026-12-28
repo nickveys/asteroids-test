@@ -25,12 +25,16 @@ export function circlesCollide(a: { position: Vec; radius: number }, b: { positi
   return distance(a.position, b.position) <= a.radius + b.radius;
 }
 
-/** Drop expired shield layers, then consume the oldest active one. Returns true if a layer absorbed the hit. */
-export function consumeShieldLayer(state: GameState, nowMs: number): boolean {
-  state.shieldExpiresAtMs = state.shieldExpiresAtMs.filter((expiry) => expiry > nowMs);
-  if (state.shieldExpiresAtMs.length === 0) return false;
-  state.shieldExpiresAtMs.shift();
+/** Consume one shield layer. Returns true if a layer absorbed the hit. */
+export function consumeShieldLayer(state: GameState): boolean {
+  if (state.shieldLayers <= 0) return false;
+  state.shieldLayers--;
   return true;
+}
+
+/** Add one shield layer if below the cap; layers persist until hit. */
+export function pickupShield(state: GameState): void {
+  if (state.shieldLayers < POWERUP.MAX_SHIELD_LAYERS) state.shieldLayers++;
 }
 
 /** Drop expired rapid-fire stacks; return how many stacks are still active (0-3). */
@@ -166,7 +170,7 @@ export function initialGameState(nowMs: number): GameState {
     level: GAME.FIRST_LEVEL,
     score: 0,
     lives: GAME.STARTING_LIVES,
-    shieldExpiresAtMs: [],
+    shieldLayers: 0,
     rapidFireExpiresAtMs: [],
     bombs: 0,
     asteroidsDestroyedThisLevel: 0,

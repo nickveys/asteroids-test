@@ -14,6 +14,7 @@ import {
   makeBullet,
   pickupBomb,
   pickupRapidFire,
+  pickupShield,
   rapidFireLevel,
   splitAsteroid,
   scoreForAsteroid,
@@ -162,31 +163,24 @@ describe('bullets and easter-egg trigger', () => {
   });
 });
 
-describe('consumeShieldLayer', () => {
-  const withShields = (expiries: number[]) => {
+describe('shields', () => {
+  it('starts with no shield layers', () => {
+    expect(initialGameState(0).shieldLayers).toBe(0);
+  });
+
+  it('pickups stack up to the cap and persist until hit', () => {
     const state = initialGameState(0);
-    state.shieldExpiresAtMs = expiries;
-    return state;
-  };
-
-  it('absorbs a hit and consumes the oldest active layer', () => {
-    const state = withShields([1_000, 5_000]);
-    expect(consumeShieldLayer(state, 500)).toBe(true);
-    expect(state.shieldExpiresAtMs).toEqual([5_000]);
-  });
-
-  it('does not absorb when every layer has expired', () => {
-    const state = withShields([500, 900]);
-    expect(consumeShieldLayer(state, 1_000)).toBe(false);
-    expect(state.shieldExpiresAtMs).toEqual([]);
-  });
-
-  it('treats a layer expiring exactly now as expired', () => {
-    const state = withShields([1_000]);
-    expect(consumeShieldLayer(state, 1_000)).toBe(false);
+    pickupShield(state); pickupShield(state); pickupShield(state); pickupShield(state);
+    expect(state.shieldLayers).toBe(POWERUP.MAX_SHIELD_LAYERS);
+    expect(consumeShieldLayer(state)).toBe(true);
+    expect(state.shieldLayers).toBe(2);
+    expect(consumeShieldLayer(state)).toBe(true);
+    expect(consumeShieldLayer(state)).toBe(true);
+    expect(consumeShieldLayer(state)).toBe(false);
+    expect(state.shieldLayers).toBe(0);
   });
 
   it('does not absorb when no shield is active', () => {
-    expect(consumeShieldLayer(withShields([]), 0)).toBe(false);
+    expect(consumeShieldLayer(initialGameState(0))).toBe(false);
   });
 });

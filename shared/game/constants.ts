@@ -72,10 +72,9 @@ export const POWERUP = {
   LIFE_MS: 9000,
   DROP_CHANCE: 0.14,
   RADIUS: 14,
-  SHIELD_DURATION_MS: 12_000,
-  MAX_SHIELD_LAYERS: 3,
+  MAX_SHIELD_LAYERS: 3, // shields persist until hit, so no duration
   SHIELD_RING_GAP: 6, // px between stacked shield rings
-  RAPID_FIRE_DURATION_MS: 12_000,
+  RAPID_FIRE_DURATION_MS: 15_000,
   MAX_RAPID_FIRE_STACKS: 3,
   MAX_BOMBS: 3,
   BLINK_INTERVAL_MS: 150,
@@ -208,14 +207,17 @@ export const BACKGROUND = {
 
 export const HUD = {
   MARGIN: 16,
-  LIVES_START_X: 470,
+  SHIELDS_X: 240,
+  GUNS_X: 420,
+  BOMBS_X: 570,
+  LIVES_START_X: 780,
   LIVES_SPACING: 28,
-  BOMBS_X: 240,
   BOMB_ICON_SIZE: 22,
-  LEVEL_X: 620,
-  PAUSE_HINT_X: 760,
+  LEVEL_X: 944, // right-aligned at the world edge
+  PAUSE_HINT_X: 16,
+  PAUSE_HINT_Y: 44,
   LIVES_PREFIX: 'LIVES ',
-  SCORE_DIGITS: 6,
+  SCORE_DIGITS: 8, // 8 digits covers scores up to 99,999,999 (10M+)
 } as const;
 
 export const WAVE = {
