@@ -67,12 +67,3 @@ shared/             Code used by both versions
     vec.ts          2D vector helpers
   assets/           Shared starfield / nebula background PNGs
 ```
-
-## Art assets
-
-Ship (Frakassets, CC BY 4.0), UFO (Alenia Studios, CC BY 4.0), asteroids /
-bullets / power-ups (reodesuxz), starfield and nebula backgrounds
-(Northleaf Studio), and the Pocket Circuit font (nick080989). Full licence
-terms and credit are in [ATTRIBUTION.md](ATTRIBUTION.md). The 3D version's
-models are generated procedurally in code (`3d/src/models.ts`) — no new art
-assets are used.
